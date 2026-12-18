@@ -1,0 +1,334 @@
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const assert = require('assert');
+const os = require('os');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('playwright-core')); }
+
+const repo = path.resolve(__dirname, '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mi-musica-test-'));
+const site = path.join(tmp, 'site');
+const wavPath = path.join(tmp, 'test.wav');
+const mp4Path = path.join(tmp, 'clip.mp4');
+const APP_FILES = ['index.html','styles.css','app.js','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','IDEAS.md','README.md'];
+
+function copySite() {
+  if (fs.existsSync(site)) fs.rmSync(site, { recursive: true, force: true });
+  fs.mkdirSync(site, { recursive: true });
+  for (const f of APP_FILES) {
+    if (fs.existsSync(path.join(repo, f))) fs.copyFileSync(path.join(repo, f), path.join(site, f));
+  }
+}
+const CACHE_RE = /const CACHE='([^']+)'/;
+function cacheName() { return fs.readFileSync(path.join(repo, 'sw.js'), 'utf8').match(CACHE_RE)[1]; }
+
+function makeWav() {
+  const sampleRate = 8000, seconds = 1, n = sampleRate * seconds;
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8);
+  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24); buf.writeUInt32LE(sampleRate * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+  buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(i / 20) * 3000), 44 + i * 2);
+  fs.writeFileSync(wavPath, buf);
+  fs.writeFileSync(mp4Path, Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 2, 0, 105, 115, 111, 109, 109, 112, 52, 49, 0, 0, 0, 0]));
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.md': 'text/plain; charset=utf-8' };
+
+function startServer() {
+  return new Promise(resolve => {
+    const server = http.createServer((req, res) => {
+      let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (p === '/') p = '/index.html';
+      const file = path.join(site, p);
+      if (!file.startsWith(site) || !fs.existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      fs.createReadStream(file).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+  });
+}
+
+const pass = m => console.log('PASS  ' + m);
+
+(async () => {
+  copySite(); makeWav();
+  const { server, port } = await startServer();
+  const base = `http://127.0.0.1:${port}/`;
+  const launchOpts = { headless: true }; if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
+  const browser = await chromium.launch(launchOpts);
+  const errors = [];
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 860 } });
+    await ctx.addInitScript(() => {
+      const orig = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = function (o) { window.__cu = (window.__cu || 0) + 1; return orig(o); };
+    });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => { errors.push('pageerror: ' + e.message); console.log('PAGEERROR:', e.message); });
+    page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+    await page.goto(base, { waitUntil: 'load' });
+    await page.waitForSelector('.tab[data-v="set"]');
+    pass('La app carga sin errores de JS (' + errors.length + ')');
+
+    // 1) IDs duplicados
+    await page.click('.tab[data-v="set"]');
+    await page.waitForSelector('#rtTags');
+    const ids = await page.evaluate(() => ({
+      rtTag: document.querySelector('#rt').tagName.toLowerCase(),
+      rtInFull: !!document.querySelector('#full #rt'),
+      rtInMain: !!document.querySelector('#main #rt'),
+      dmTag: document.querySelector('#dm').tagName.toLowerCase(),
+      dmInMain: !!document.querySelector('#main #dm'),
+      xsTag: document.querySelector('#xs').tagName.toLowerCase(),
+      xsInMain: !!document.querySelector('#main #xs'),
+      rtTags: typeof document.querySelector('#rtTags').onclick,
+      dupInfo: !!document.querySelector('#dupInfo'),
+      xsSend: typeof document.querySelector('#xsSend').onclick,
+      dupStatic: (() => { const h = document.documentElement.outerHTML; return false; })()
+    }));
+    assert.strictEqual(ids.rtTag, 'path'); assert(ids.rtInFull && !ids.rtInMain);
+    assert.strictEqual(ids.dmTag, 'input'); assert(!ids.dmInMain);
+    assert.strictEqual(ids.xsTag, 'select'); assert(!ids.xsInMain);
+    assert.strictEqual(ids.rtTags, 'function'); assert(ids.dupInfo); assert.strictEqual(ids.xsSend, 'function');
+    pass('IDs únicos: anillo (#rt), oscurecer (#dm) y pegatina (#xs) siguen siendo los del reproductor con Ajustes abierto');
+
+    // 2) Añadir canción, personalizar y guardar en IndexedDB
+    await page.setInputFiles('#file', wavPath);
+    await page.waitForSelector('.card');
+    const id = await page.evaluate(() => tracks[0].id);
+    assert(id);
+    await page.evaluate(() => { const orig = window.drawGrid; window.__dg = 0; window.drawGrid = function () { window.__dg++; return orig.apply(this, arguments); }; });
+    await page.evaluate(() => { const e = document.querySelector('#cn'); e.value = 'Mi canción'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.waitForTimeout(500);
+    const editPerf = await page.evaluate(() => ({ dg: window.__dg, card: document.querySelector('.card .cn') && document.querySelector('.card .cn').textContent }));
+    assert.strictEqual(editPerf.dg, 0);
+    assert(editPerf.card.includes('Mi canción'));
+    pass('Editar el nombre actualiza solo su tarjeta sin redibujar toda la biblioteca');
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('mi-musica'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const stores = [...db.objectStoreNames];
+      const version = db.version;
+      const rec = await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('meta'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
+      db.close();
+      return { stores, version, meta: rec && rec.v, lsMeta: localStorage.getItem('mm-meta') };
+    });
+    assert.strictEqual(stored.version, 5);
+    assert(stored.stores.includes('kv') && stored.stores.includes('t') && stored.stores.includes('c') && stored.stores.includes('i') && stored.stores.includes('ci') && stored.stores.includes('v'));
+    assert.strictEqual(stored.lsMeta, null);
+    assert.strictEqual(stored.meta[id].n, 'Mi canción');
+    pass('Personalización guardada en IndexedDB (kv) y ya no en localStorage');
+
+    // 3) Anillo sigue respondiendo con Ajustes abierto + slider #dm se actualiza
+    await page.click('.tab[data-v="set"]');
+    await page.waitForSelector('#dupInfo');
+    const ring = await page.evaluate(() => {
+      const t = tracks[0]; meta[t.id].sh = 'hexagon'; meta[t.id].dm = .5; skin(false); fill(t); sv();
+      return { rt: document.querySelector('#rt').getAttribute('d'), rp: document.querySelector('#rp').getAttribute('d'), dmVal: document.querySelector('#dm').value, dupText: document.querySelector('#dupInfo').textContent, lsMeta: localStorage.getItem('mm-meta') };
+    });
+    assert(ring.rt.startsWith('M50 6L73 6L98 50'));
+    assert.strictEqual(ring.rt, ring.rp);
+    assert.strictEqual(ring.dmVal, '50');
+    assert(ring.dupText.length > 0);
+    assert.strictEqual(ring.lsMeta, null);
+    pass('Con Ajustes abierto, el anillo adopta la forma hexagonal y el control Oscurecer muestra su valor');
+    await page.waitForTimeout(500);
+
+    // 4) Recargar: persiste desde IndexedDB
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('.card .cn');
+    await page.waitForFunction(() => document.querySelector('.card .cn') && document.querySelector('.card .cn').textContent.includes('Mi canción'));
+    const lazy = await page.evaluate(() => ({ cu: window.__cu || 0, tab: document.querySelector('.card').tabIndex, role: document.querySelector('.card').getAttribute('role'), label: document.querySelector('.card').getAttribute('aria-label') }));
+    assert.strictEqual(lazy.cu, 0);
+    assert.strictEqual(lazy.tab, 0); assert.strictEqual(lazy.role, 'button'); assert(lazy.label.includes('Mi canción'));
+    pass('Carga inicial sin crear URLs de audio/portadas por adelantado, y tarjetas accesibles por teclado');
+    await page.evaluate(() => { const orig = window.drawGrid; window.__dg = 0; window.drawGrid = function () { window.__dg++; return orig.apply(this, arguments); }; });
+    await page.type('#sq', 'abc', { delay: 10 });
+    await page.waitForTimeout(250);
+    const dg1 = await page.evaluate(() => window.__dg);
+    assert.strictEqual(dg1, 1);
+    await page.fill('#sq', '');
+    await page.waitForTimeout(250);
+    const dg2 = await page.evaluate(() => window.__dg);
+    assert.strictEqual(dg2, 2);
+    pass('La búsqueda espera a que dejes de escribir y redibuja una sola vez');
+    await page.click('.card');
+    await page.waitForFunction(() => document.querySelector('#dm').value === '50');
+    await page.evaluate(() => { const v = document.querySelector('#vol'); v.value = 42; v.dispatchEvent(new Event('input', { bubbles: true })); });
+    const afterReload = await page.evaluate(() => ({ id: tracks[0].id, name: document.querySelector('.card .cn').textContent, lsMeta: localStorage.getItem('mm-meta'), dm: document.querySelector('#dm').value, rt: document.querySelector('#rt').getAttribute('d'), cu: window.__cu || 0 }));
+    assert.strictEqual(afterReload.id, id); assert(afterReload.name.includes('Mi canción')); assert.strictEqual(afterReload.lsMeta, null); assert.strictEqual(afterReload.dm, '50'); assert(afterReload.rt.startsWith('M50 6L73 6L98 50')); assert(afterReload.cu >= 1);
+    pass('Tras recargar, el nombre y la personalización se recuperan desde IndexedDB; el audio crea su URL al reproducir');
+
+    // 5) Migración desde localStorage antiguo
+    await page.waitForTimeout(500);
+    await page.evaluate(async (id) => {
+      await new Promise((res, rej) => { const r = indexedDB.open('mi-musica'); r.onsuccess = () => { const db = r.result; const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete('meta'); tx.oncomplete = () => { db.close(); res(); }; tx.onerror = () => rej(tx.error); }; r.onerror = () => rej(r.error); });
+      localStorage.setItem('mm-meta', JSON.stringify({ [id]: { n: 'Nombre legado', s: 'neon', ly: '[00:01.00]Hola' } }));
+    }, id);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelector('.card .cn') && document.querySelector('.card .cn').textContent.includes('Nombre legado'));
+    await page.waitForTimeout(400);
+    const migrated = await page.evaluate(async (id) => {
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('mi-musica'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const rec = await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('meta'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
+      db.close();
+      return { lsMeta: localStorage.getItem('mm-meta'), m: rec && rec.v && rec.v[id], vol: A.volume, volUi: document.querySelector('#vol').value };
+    }, id);
+    assert.strictEqual(migrated.lsMeta, null);
+    assert.strictEqual(migrated.m.n, 'Nombre legado'); assert.strictEqual(migrated.m.ly, '[00:01.00]Hola');
+    assert(Math.abs(migrated.vol - 0.42) < 0.001); assert.strictEqual(migrated.volUi, '42');
+    pass('Los datos antiguos de localStorage (mm-meta) se migran a IndexedDB y se libera el espacio; el volumen se recuerda');
+
+    // 6) Service worker: activo, caché y offline
+    const sw = await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      const keys = await caches.keys();
+      const c = await caches.open(keys[0]);
+      const reqs = (await c.keys()).map(r => new URL(r.url).pathname);
+      return { active: !!reg.active, controller: !!navigator.serviceWorker.controller, keys, reqs };
+    });
+    const curCache = cacheName();
+    assert(sw.active); assert(sw.keys.includes(curCache)); assert(sw.reqs.some(p => p.endsWith('/index.html'))); assert(sw.reqs.some(p => p.endsWith('/app.js'))); assert(sw.reqs.some(p => p.endsWith('/styles.css')));
+    pass('Service worker activo y caché ' + curCache + ' con index.html, app.js y styles.css');
+
+    await ctx.setOffline(true);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('.card .cn');
+    await page.waitForFunction(() => document.querySelector('.card .cn') && document.querySelector('.card .cn').textContent.includes('Nombre legado'));
+    pass('Sin conexión: la app abre desde la caché y conserva la biblioteca');
+    await ctx.setOffline(false);
+
+    // 7) Actualización: cambia index y sw en el servidor, se dispara aviso y recarga
+    fs.writeFileSync(path.join(site, 'index.html'), fs.readFileSync(path.join(site, 'index.html'), 'utf8').replace('<title>Mi música</title>', '<title>Mi música TEST20</title><meta name="x-test" content="v20">'));
+    const curCacheNow = cacheName();
+    fs.writeFileSync(path.join(site, 'sw.js'), fs.readFileSync(path.join(site, 'sw.js'), 'utf8').replace("const CACHE='" + curCacheNow + "';", "const CACHE='mi-musica-next';"));
+    await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r && r.update()));
+    await page.waitForFunction(() => { const t = document.querySelector('#toast'); return t && t.classList.contains('on') && t.classList.contains('act') && /Nueva versión/.test(t.textContent); }, null, { timeout: 15000 });
+    const toastTxt = await page.textContent('#toast');
+    pass('Aviso de versión nueva mostrado: "' + toastTxt + '"');
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#toast')]);
+    await page.waitForFunction(() => { const m = document.querySelector('meta[name="x-test"]'); return m && m.content === 'v20'; }, null, { timeout: 15000 });
+    const keys2 = await page.evaluate(() => caches.keys());
+    assert.deepStrictEqual(keys2, ['mi-musica-next']);
+    pass('Al tocar el aviso recarga y ya sirve la versión nueva (caché mi-musica-next)');
+
+    // 8) Fallo de IndexedDB: aviso visible
+    const ctx2 = await browser.newContext();
+    await ctx2.addInitScript(() => { try { Object.defineProperty(window, 'indexedDB', { configurable: true, get() { return { open() { throw new Error('fallo simulado'); } }; } }); } catch (e) {} });
+    const page2 = await ctx2.newPage();
+    const errs2 = []; page2.on('pageerror', e => errs2.push(e.message));
+    await page2.goto(base, { waitUntil: 'load' });
+    await page2.waitForSelector('#bkb:not([hidden])');
+    const st = await page2.evaluate(() => ({ txt: document.querySelector('#bkt').textContent, expHidden: document.querySelector('#bke').hidden, cancel: document.querySelector('#bkx').textContent, main: !!document.querySelector('#main') }));
+    assert(/No se pudo abrir el almacenamiento/.test(st.txt)); assert.strictEqual(st.expHidden, true); assert.strictEqual(st.cancel, 'Entendido'); assert(st.main);
+    assert.strictEqual(errs2.length, 0);
+    pass('Si IndexedDB falla, se muestra un aviso claro y persistente (sin errores de JS)');
+    await ctx2.close();
+
+    // 9) Fallo de localStorage: aviso
+    const ctx3 = await browser.newContext();
+    await ctx3.addInitScript(() => {
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === 'mm-prefs') throw new DOMException('lleno', 'QuotaExceededError'); return orig.call(this, k, v); };
+    });
+    const page3 = await ctx3.newPage();
+    await page3.goto(base, { waitUntil: 'load' });
+    await page3.waitForSelector('.tab[data-v="songs"]');
+    await page3.evaluate(() => sv());
+    await page3.waitForFunction(() => /No se pudo guardar/.test(document.querySelector('#toast').textContent));
+    pass('Si localStorage está lleno, se avisa al usuario');
+    await ctx3.close();
+
+    // 10) Funciones nuevas: álbumes/artistas, videos, panel de audio, portada, etiquetas y copia inválida
+    const ctx4 = await browser.newContext({ viewport: { width: 412, height: 860 } });
+    const page4 = await ctx4.newPage();
+    const errs4 = []; page4.on('pageerror', e => errs4.push(e.message)); page4.on('console', m => { if (m.type() === 'error') errs4.push('console: ' + m.text()); });
+    await page4.goto(base, { waitUntil: 'load' });
+    await page4.waitForSelector('.tab[data-v="songs"]');
+    await page4.setInputFiles('#file', wavPath);
+    await page4.waitForSelector('.card');
+    const id4 = await page4.evaluate(() => tracks[0].id);
+    await page4.evaluate((id) => { const m = meta[id] || (meta[id] = {}); m.al = 'Álbum Test'; m.ar = 'Artista Test'; sv(); }, id4);
+    await page4.click('.tab[data-v="albums"]'); await page4.waitForSelector('.gcard');
+    const albumTxt = await page4.textContent('.gcard'); assert(albumTxt.includes('Álbum Test') && albumTxt.includes('1 canción'));
+    await page4.click('.gcard'); await page4.waitForSelector('.card'); assert((await page4.textContent('#main')).includes('Álbum Test'));
+    pass('Vista de Álbumes agrupa y abre el álbum');
+    await page4.click('.tab[data-v="artists"]'); await page4.waitForSelector('.gcard'); assert((await page4.textContent('.gcard')).includes('Artista Test'));
+    pass('Vista de Artistas agrupa por artista');
+    await page4.click('.tab[data-v="videos"]'); await page4.waitForFunction(() => document.querySelector('#main h3') && /Mis videos/.test(document.querySelector('#main h3').textContent));
+    await page4.setInputFiles('#vfile', mp4Path); await page4.waitForSelector('.vcard');
+    const vinfo = await page4.evaluate(async () => {
+      const v = videos[0]; const db = await new Promise((res, rej) => { const r = indexedDB.open('mi-musica'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const rec = await new Promise(res => { const q = db.transaction('v').objectStore('v').get(v.id); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); db.close();
+      return { n: videos.length, name: v.name, stored: !!rec, size: rec && rec.blob.size };
+    });
+    assert.strictEqual(vinfo.n, 1); assert(vinfo.stored); assert.strictEqual(vinfo.name, 'clip');
+    pass('Pestaña Videos añade y guarda videos');
+    await page4.click('.tab[data-v="songs"]'); await page4.waitForSelector('.card'); await page4.click('.card'); await page4.waitForSelector('#full.open');
+    await page4.click('#qfxBtn'); await page4.waitForSelector('#cust.open');
+    const ui = await page4.evaluate(() => ({ cards: document.querySelectorAll('#fxGrid .fx-card').length, tab: document.querySelector('#stabs button.on') && document.querySelector('#stabs button.on').textContent, qfxHidden: document.querySelector('#qfx').hidden }));
+    assert(ui.cards >= 14); assert.strictEqual(ui.tab, 'Audio'); assert.strictEqual(ui.qfxHidden, true);
+    await page4.click('.fx-card[data-fx="slow"]'); await page4.waitForTimeout(100);
+    const fx = await page4.evaluate((id) => ({ fx: meta[id].fx, lbl: document.querySelector('#qfxLbl').textContent, now: document.querySelector('#fxNow').textContent, out: document.querySelector('#cfiOut').textContent }), id4);
+    assert.strictEqual(fx.fx, 'slow'); assert.strictEqual(fx.lbl, 'Slowed + reverb'); assert.strictEqual(fx.now, 'Slowed + reverb'); assert.strictEqual(fx.out, '100%');
+    pass('Panel de efectos de audio rediseñado selecciona y sincroniza el efecto');
+    await page4.evaluate(() => { const r = document.querySelector('#cfi'); r.value = 75; r.dispatchEvent(new Event('input', { bubbles: true })); });
+    const fi = await page4.evaluate((id) => ({ fi: meta[id].fi, out: document.querySelector('#cfiOut').textContent }), id4);
+    assert.strictEqual(fi.fi, 75); assert.strictEqual(fi.out, '75%');
+    pass('Intensidad del efecto muestra su porcentaje');
+    await page4.setInputFiles('#cfile', path.join(repo, 'icon-192.png')); await page4.waitForTimeout(400);
+    const covState = await page4.evaluate((id) => {
+      const tip = covType(id), has = hasCov(id), m = meta[id]; m.cx = 10; m.cy = -5; m.cz = 1.2; coverFx(m);
+      const cv = document.querySelector('#cv');
+      return { tip, has, cx: cv.style.getPropertyValue('--cx'), cy: cv.style.getPropertyValue('--cy'), cz: cv.style.getPropertyValue('--cz'), img: !!cv.querySelector('img') };
+    }, id4);
+    assert.strictEqual(covState.tip, 'image'); assert(covState.has); assert.strictEqual(covState.cx, '10%'); assert.strictEqual(covState.cy, '-5%'); assert.strictEqual(covState.cz, '1.2'); assert(covState.img);
+    pass('Portada cargada de forma perezosa y recorte por posición/zoom aplicado');
+    await page4.click("#stabs button:has-text('Disco')");
+    await page4.click('#cadjb');
+    assert(await page4.evaluate(() => document.querySelector('#full').classList.contains('badj') && /portada/.test(document.querySelector('#badjTxt').textContent)));
+    await page4.click('#bdone'); assert(await page4.evaluate(() => document.querySelector('#cust').classList.contains('open')));
+    pass('Modo de recorte de portada abre y vuelve al panel');
+    await page4.click('#fclose'); await page4.waitForTimeout(150);
+    const tags = await page4.evaluate(async () => {
+      function le32(n) { return [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255]; }
+      const str = s => [...new TextEncoder().encode(s)];
+      const comments = ['TITLE=Hola FLAC', 'ARTIST=Artista F', 'ALBUM=Album F']; let vc = [...le32(0), ...le32(comments.length)];
+      for (const c of comments) { const b = str(c); vc.push(...le32(b.length), ...b); }
+      const len = vc.length, bytes = new Uint8Array([102, 76, 97, 67, 0x84, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...vc]);
+      return await readTags(new File([bytes], 'x.flac', { type: 'audio/flac' }));
+    });
+    assert.strictEqual(tags.title, 'Hola FLAC'); assert.strictEqual(tags.artist, 'Artista F'); assert.strictEqual(tags.album, 'Album F');
+    pass('Lector de etiquetas FLAC (título, artista, álbum)');
+    await page4.click('.tab[data-v="set"]'); await page4.waitForSelector('#bk');
+    await page4.evaluate(() => importAll(new File(['no-es-copia'], 'malo.mmbk')));
+    await page4.waitForFunction(() => /copia válida/.test(document.querySelector('#bk').textContent));
+    pass('Importación rechaza un archivo de copia inválido con mensaje claro');
+    const [download] = await Promise.all([page4.waitForEvent('download'), page4.evaluate(() => exportAll())]);
+    const backupPath = path.join(tmp, 'backup.mmbk'); await download.saveAs(backupPath);
+    assert(fs.statSync(backupPath).size > 200);
+    const ctx5 = await browser.newContext(); const page5 = await ctx5.newPage(); const errs5 = []; page5.on('pageerror', e => errs5.push(e.message));
+    await page5.goto(base, { waitUntil: 'load' }); await page5.waitForSelector('.tab[data-v="set"]'); await page5.click('.tab[data-v="set"]'); await page5.waitForSelector('#imf', { state: 'attached' });
+    const nav5 = page5.waitForNavigation({ waitUntil: 'load', timeout: 20000 });
+    await page5.setInputFiles('#imf', backupPath); await nav5;
+    await page5.waitForFunction(() => tracks.length === 1 && videos.length === 1 && hasCov(tracks[0].id));
+    const restored = await page5.evaluate(() => ({ n: tracks.length, v: videos.length, meta: meta[tracks[0].id], cov: covType(tracks[0].id), vname: videos[0].name }));
+    assert.strictEqual(restored.n, 1); assert.strictEqual(restored.v, 1); assert.strictEqual(restored.meta.al, 'Álbum Test'); assert.strictEqual(restored.meta.fx, 'slow'); assert.strictEqual(restored.meta.fi, 75); assert.strictEqual(restored.cov, 'image'); assert.strictEqual(restored.vname, 'clip');
+    assert.strictEqual(errs5.length, 0, 'Errores ctx5: ' + errs5.join(' | '));
+    pass('Exportar e importar copia conserva canción, portada, video y personalización');
+    await ctx5.close();
+    assert.strictEqual(errs4.length, 0, 'Errores ctx4: ' + errs4.join(' | '));
+    await ctx4.close();
+
+    await ctx.close();
+    assert.strictEqual(errors.length, 0, 'Errores inesperados: ' + errors.join(' | '));
+    console.log('\nTODAS LAS PRUEBAS PASARON');
+  } finally {
+    await browser.close();
+    server.close();
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  }
+})().catch(e => { console.error('\nFALLO:', e && e.stack || e); process.exitCode = 1; });

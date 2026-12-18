@@ -69,6 +69,8 @@
 - v18: enviar música, portadas y estilos de un dispositivo a otro directo (sin servidor)
 - v19: arreglos de estabilidad: controles de Ajustes ya no chocan con los del reproductor, actualización al primer intento con aviso para recargar, personalización y letras guardadas en IndexedDB con migración automática y avisos de poco espacio
 - v20: rendimiento y pulido: búsqueda y edición sin redibujar toda la biblioteca, URLs de audio/portadas perezosas y escaneo de duración diferido, barra de avance sin saltos al arrastrar, aviso si falla la reproducción, volumen recordado, tarjetas accesibles por teclado y README
+- v21: código separado en index.html, styles.css y app.js; carga perezosa real de canciones (índice en IndexedDB) y portadas por demanda
+- v22: Álbumes y Artistas; etiquetas de FLAC, M4A/MP4, OGG/Opus; pestaña de Videos; panel de efectos de audio rediseñado; recorte de portada por gestos; videos más estables; ritmo/BPM adaptativo y efectos más fluidos; copia de seguridad validada y con videos; atajos/botón de instalar y mejor accesibilidad
 
 ## Ideas siguientes
 - Portada y datos (artista, álbum) leídos del archivo

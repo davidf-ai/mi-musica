@@ -256,3 +256,68 @@ body.playing .eqb i{animation-play-state:running}@keyframes eqa{0%,100%{height:2
 .tgd{display:inline-flex;gap:3px;margin-left:6px}.tgd i{width:7px;height:7px;border-radius:50%}
 #xp textarea{background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:12px;padding:8px;margin:6px 0;font-size:12px}
 #xp p{margin:8px 0}
+
+/* ---- v22: Álbumes y Artistas ---- */
+.gwrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
+.gcard{background:var(--pn);border:1px solid var(--ln);border-radius:20px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .15s,box-shadow .15s,border-color .15s;min-width:0}
+.gcard:hover{transform:translateY(-2px);box-shadow:0 12px 26px -16px #000a;border-color:color-mix(in srgb,var(--ac) 45%,var(--ln))}
+.gcard:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.gart{display:grid;grid-template-columns:1fr 1fr;gap:3px;border-radius:14px;overflow:hidden;aspect-ratio:1;background:var(--ln)}
+.gart .art{border-radius:0;box-shadow:none;font-size:24px;aspect-ratio:1;margin:0}
+.gart .art::after{display:none}
+.gart .art:only-child{grid-column:1/-1}
+.gart .art:nth-child(3):last-child{grid-column:1/-1}
+.gname{font-weight:700;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px}
+.gsub{color:var(--mu);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-perf=simple] .gcard{transition:none}
+
+/* ---- v22: panel de efectos de audio y recorte de portada ---- */
+.vl{flex-wrap:wrap;gap:8px}
+.fxq-btn{display:inline-flex;align-items:center;gap:6px;max-width:54%;padding:7px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c1) 45%,#ffffff22);background:color-mix(in srgb,var(--c1) 18%,#0e121c);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;transition:transform .12s,background .2s}
+.fxq-btn:active{transform:scale(.96)}
+.fxq-btn #qfxLbl{overflow:hidden;text-overflow:ellipsis}
+.fxq-spark{color:var(--c1);font-size:14px}
+.fxq-chev{opacity:.6;font-size:12px;margin-left:2px}
+.fx-row{padding:0;border:0;background:none;display:block}
+.fx-panel{width:100%;border:1px solid #27304a;border-radius:20px;padding:14px;background:linear-gradient(160deg,#141b2e,#0e121c)}
+.fx-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}
+.fx-title b{color:#fff;font-size:13px;text-transform:none;letter-spacing:0;background:color-mix(in srgb,var(--ac) 22%,transparent);padding:4px 10px;border-radius:999px}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.fx-card{display:flex;align-items:center;gap:9px;text-align:left;padding:9px 10px;border-radius:14px;border:1px solid #27304a;background:#0e121c;color:#fff;min-height:52px;transition:border-color .15s,background .15s,transform .12s}
+.fx-card:active{transform:scale(.97)}
+.fx-card.on{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 22%,#0e121c);box-shadow:0 0 0 1px color-mix(in srgb,var(--c1) 40%,transparent),0 8px 20px -14px var(--c1)}
+.fx-ico{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:10px;background:#ffffff12;font-size:15px}
+.fx-card.on .fx-ico{background:var(--c1);color:#0b0e16}
+.fx-tx{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.fx-tx b{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-tx span{font-size:11px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-card.on .fx-tx span{color:#cdd6f4}
+.fx-int{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--mu)}
+.fx-int input{flex:1;min-width:80px;accent-color:var(--c1)}
+.fx-int output{min-width:44px;text-align:right;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.fx-hint{margin:8px 0 0;font-size:12px;color:var(--mu)}
+.sheet .fx-panel{background:linear-gradient(160deg,#141b2e,#0e121c)}
+[data-perf=simple] .fxq-btn,[data-perf=simple] .fx-card{transition:none}
+#cv img,#cv video{transform:translate(var(--cx,0%),var(--cy,0%)) scale(var(--cz,1));transform-origin:center;will-change:transform}
+#badj{background:rgba(5,8,16,.25)}
+#badj span{padding:8px 14px;border-radius:999px;background:#0e121cdd;border:1px solid #ffffff22;font-size:13px;max-width:92%;text-align:center}
+.art.ld{animation:ldp 1.2s ease-in-out infinite}@keyframes ldp{50%{opacity:.55}}
+[data-perf=simple] .art.ld{animation:none}
+
+/* ---- v22: pestaña de Videos ---- */
+#vplayer{position:fixed;inset:0;z-index:80;background:#05070cf2;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));gap:10px;color:#fff}
+#vplayer[hidden]{display:none}
+.vph{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;max-width:1100px;width:100%;margin:0 auto}
+.vph b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vplayer .btn{background:#ffffff14;border-color:#ffffff30;color:#fff}
+#vplay{flex:1;width:100%;max-width:1100px;margin:0 auto;min-height:0;background:#000;border-radius:16px;object-fit:contain}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.vcard{position:relative;background:var(--pn);border:1px solid var(--ln);border-radius:18px;padding:10px;cursor:pointer;min-width:0;transition:transform .15s,border-color .15s}
+.vcard:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ac) 45%,var(--ln))}
+.vcard:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.vthumb{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 45%,#111827),#0e121c);display:grid;place-items:center;font-size:34px;color:#fff;margin-bottom:8px}
+.vname{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vsub{color:var(--mu);font-size:12px;margin-top:2px}
+.vdel{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:#0e121cb3;color:#fff;font-size:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.vnote{color:var(--mu);font-size:13px;margin:0 0 12px}
+[data-perf=simple] .vcard{transition:none}
