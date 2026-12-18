@@ -68,6 +68,7 @@
 - v18: etiquetas con colores (filtrar, etiquetar varias a la vez) y listas inteligentes (nunca escuchadas, recién añadidas, más escuchadas, historial, cortas, largas, por ambiente y por etiqueta)
 - v18: enviar música, portadas y estilos de un dispositivo a otro directo (sin servidor)
 - v19: arreglos de estabilidad: controles de Ajustes ya no chocan con los del reproductor, actualización al primer intento con aviso para recargar, personalización y letras guardadas en IndexedDB con migración automática y avisos de poco espacio
+- v20: rendimiento y pulido: búsqueda y edición sin redibujar toda la biblioteca, URLs de audio/portadas perezosas y escaneo de duración diferido, barra de avance sin saltos al arrastrar, aviso si falla la reproducción, volumen recordado, tarjetas accesibles por teclado y README
 
 ## Ideas siguientes
 - Portada y datos (artista, álbum) leídos del archivo
