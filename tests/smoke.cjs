@@ -237,7 +237,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     await page2.goto(base, { waitUntil: 'load' });
     await page2.waitForSelector('#bkb:not([hidden])');
     const st = await page2.evaluate(() => ({ txt: document.querySelector('#bkt').textContent, expHidden: document.querySelector('#bke').hidden, cancel: document.querySelector('#bkx').textContent, main: !!document.querySelector('#main') }));
-    assert(/No se pudo abrir el almacenamiento/.test(st.txt)); assert.strictEqual(st.expHidden, true); assert.strictEqual(st.cancel, 'Entendido'); assert(st.main);
+    assert(/no se pudo abrir el almacenamiento/i.test(st.txt)); assert.strictEqual(st.expHidden, true); assert.strictEqual(st.cancel, 'Entendido'); assert(st.main);
     assert.strictEqual(errs2.length, 0);
     pass('Si IndexedDB falla, se muestra un aviso claro y persistente (sin errores de JS)');
     await ctx2.close();
@@ -457,12 +457,15 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
       for (const n of lists.looks) { try { applyLook(id, n); skin(true); await sleep(30); } catch (e) { errs.push('look ' + n + ': ' + e.message); } }
       for (const th of lists.themes) { try { localStorage.setItem('mm-th', th); applyUI(); tc(); await sleep(20); const cs = getComputedStyle(document.documentElement); if (!cs.getPropertyValue('--ac').trim()) errs.push('theme ' + th + ' sin --ac'); } catch (e) { errs.push('theme ' + th + ': ' + e.message); } }
       localStorage.setItem('mm-th', ''); applyUI(); A.loop = false;
-      return { errs, counts: { styles: lists.styles.length, z: lists.z.length, z2: lists.z2.length, be: lists.be.length, pl: lists.pl.length, fx: lists.fx.length, themes: lists.themes.length - 1, looks: lists.looks.length }, gridCards: document.querySelectorAll('#csGrid .fx-card, #zGrid .fx-card, #z2Grid .fx-card, #beGrid .fx-card, #plGrid .fx-card').length, fxPerf: document.querySelectorAll('#z2Grid .fx-perf').length };
+      m.k = ['#ffffff', '#dddddd', '#bbbbbb']; m.a = 1; skin(false); const ink = getComputedStyle(document.querySelector('#add')).color; m.a = ''; delete m.k; skin(false);
+      return { ink, errs, counts: { styles: lists.styles.length, z: lists.z.length, z2: lists.z2.length, be: lists.be.length, pl: lists.pl.length, fx: lists.fx.length, themes: lists.themes.length - 1, looks: lists.looks.length }, gridCards: document.querySelectorAll('#csGrid .fx-card, #zGrid .fx-card, #z2Grid .fx-card, #beGrid .fx-card, #plGrid .fx-card').length, fxPerf: document.querySelectorAll('#z2Grid .fx-perf').length };
     });
     assert.strictEqual(audit.errs.length, 0, 'Auditoría errores: ' + audit.errs.join(' | '));
     assert(audit.counts.styles >= 14 && audit.counts.fx >= 19 && audit.counts.themes >= 8 && audit.counts.looks >= 12);
     assert(audit.gridCards >= 53); assert(audit.fxPerf >= 17);
+    assert.notStrictEqual(audit.ink, 'rgb(255, 255, 255)');
     assert.strictEqual(errs8.length, 0, 'Errores auditoría: ' + errs8.join(' | '));
+    pass('Contraste automático: con acento blanco los botones usan texto oscuro visible');
     pass('Auditoría completa: ' + audit.counts.styles + ' estilos, ' + audit.counts.fx + ' efectos de audio, ' + audit.counts.z + ' de sonido, ' + audit.counts.z2 + ' de pantalla, ' + audit.counts.be + ' al ritmo, ' + audit.counts.pl + ' reproductores, ' + audit.counts.themes + ' temas y ' + audit.counts.looks + ' looks sin errores');
     await ctx8.close();
 

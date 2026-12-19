@@ -17,7 +17,8 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - Letras `.lrc` o `.txt` (y letras incrustadas en archivos): panel con todas las líneas, clic para saltar, ajuste de retraso ±0.5 s, vista sincronizada y **letras a pantalla completa** con fondo desenfocado.
 - **Compartir archivos con la app** desde el móvil (Share Target) y abrir audios/videos con Mi música (file handlers).
 - Panel de efectos de audio rediseñado con **19 efectos** (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto, submarino, chiptune, megáfono…) con intensidad ajustable, **presets propios guardados** y comparación **A/B** con el original.
-- **Galerías visuales con emojis** para estilos de disco (14), efectos con el sonido (9), efectos de pantalla (17), efectos al ritmo (8) y reproductores (5), con etiquetas de rendimiento (Ligero / Medio / Pesado / Parpadea). Las opciones que no aplican se ocultan según el reproductor o marco.
+- **Galerías visuales limpias** (sin emojis) para estilos de disco (14), efectos con el sonido (9), efectos de pantalla (17), efectos al ritmo (8) y reproductores (5), con etiquetas de rendimiento (Ligero / Medio / Pesado / Parpadea). Las opciones que no aplican se ocultan según el reproductor o marco.
+- **Contraste automático** en botones y etiquetas cuando el color de una canción es claro, y reproductor a pantalla completa centrado en PC como en móvil.
 - **8 temas de color** (Neón, Atardecer, Bosque, Océano, Rosa, Obsidiana, Menta y Lavanda) con paletas propias en modo claro y oscuro y selector con muestras.
 - **Galería de 12 looks con miniaturas** reales de disco, **BPM estimado visible** y **sensibilidad del ritmo** ajustable por canción.
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.

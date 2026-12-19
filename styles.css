@@ -370,16 +370,10 @@ body.playing .eqb i{animation-play-state:running}@keyframes eqa{0%,100%{height:2
  .top>.hd,.top>.tabs{max-width:1180px;margin-left:auto;margin-right:auto}
  .grid{grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:18px}
  #mini{max-width:1100px;left:12px;right:12px;margin:0 auto;padding:10px 14px}
- #full{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-rows:auto auto auto auto auto auto auto;align-content:center;column-gap:44px;row-gap:6px;padding:22px 46px}
- #full>.fh{grid-column:1/-1;max-width:none}
- #full>.stage{grid-column:1;grid-row:2/8;width:min(40vw,62vh,430px);margin:0 auto;justify-self:center;align-self:center}
- #full>:is(.ft,#lyr,.sk,.ct,.vl){grid-column:2;width:100%;max-width:none;align-self:center}
- #full .ft p{font-size:25px}
- #full .ct .pp{width:76px;height:76px}
- #full .sheet{max-width:760px;left:0;right:0;margin:0 auto}
+ #full{padding:22px 28px}
+ #full .sheet{max-width:600px;left:0;right:0;margin:0 auto}
  #full .lsheet{max-width:640px}
  .gwrap{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
- [data-perf=simple] #full{display:grid}
 }
 /* Móviles pequeños */
 @media (max-width:520px){
@@ -456,3 +450,14 @@ body.playing .eqb i{animation-play-state:running}@keyframes eqa{0%,100%{height:2
 .lkb .lkn{position:relative;z-index:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;padding-right:22px}
 .lkb .lki{position:absolute;top:7px;right:8px;font-style:normal;font-size:16px;filter:drop-shadow(0 1px 2px #000a)}
 @media (max-width:520px){.fx-grid-compact{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}.theme-grid{min-width:100%}}
+
+/* ---- v26.1: limpieza visual sin emojis, alineaciones y contraste ---- */
+.fx-card .fx-tx{flex:1}
+.fx-vis .fx-tx{padding-right:44px}
+.lkb .lkn{padding-right:0}
+.lkb .lki{display:none}
+.sheet .r>span:last-child{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.sheet .r>span:last-child:only-child{margin-left:0;justify-content:flex-start}
+#full .stage{width:min(54vw,42vh,340px)}
+@media (min-width:900px){#full .stage{width:min(42vh,360px)}}
+@media (max-width:520px){#full .stage{width:min(66vw,40vh,300px)}}
