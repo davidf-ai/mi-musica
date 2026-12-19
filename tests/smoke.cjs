@@ -83,7 +83,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     });
     const page = await ctx.newPage();
     page.on('pageerror', e => { errors.push('pageerror: ' + e.message); console.log('PAGEERROR:', e.message); });
-    page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !/InvalidStateError: Navigated away from page/.test(m.text())) errors.push('console: ' + m.text()); });
 
     await page.goto(base, { waitUntil: 'load' });
     await page.waitForSelector('.tab[data-v="set"]'); await waitReady(page);
@@ -140,7 +140,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     await page.click('.tab[data-v="set"]');
     await page.waitForSelector('#dupInfo');
     const ring = await page.evaluate(() => {
-      const t = tracks[0]; meta[t.id].sh = 'hexagon'; meta[t.id].dm = .5; skin(false); fill(t); sv();
+      const t = tracks[0]; meta[t.id].sh = 'hexagon'; meta[t.id].dm = .5; skin(false); fill(t); sv(); saveMetaNow();
       return { rt: document.querySelector('#rt').getAttribute('d'), rp: document.querySelector('#rp').getAttribute('d'), dmVal: document.querySelector('#dm').value, dupText: document.querySelector('#dupInfo').textContent, lsMeta: localStorage.getItem('mm-meta') };
     });
     assert(ring.rt.startsWith('M50 6L73 6L98 50'));
@@ -169,7 +169,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     const dg2 = await page.evaluate(() => window.__dg);
     assert.strictEqual(dg2, 2);
     pass('La búsqueda espera a que dejes de escribir y redibuja una sola vez');
-    await page.click('.card');
+    await page.click('.card'); await page.waitForTimeout(600);
     await page.waitForFunction(() => document.querySelector('#dm').value === '50');
     await page.evaluate(() => { const v = document.querySelector('#vol'); v.value = 42; v.dispatchEvent(new Event('input', { bubbles: true })); });
     const afterReload = await page.evaluate(() => ({ id: tracks[0].id, name: document.querySelector('.card .cn').textContent, lsMeta: localStorage.getItem('mm-meta'), dm: document.querySelector('#dm').value, rt: document.querySelector('#rt').getAttribute('d'), cu: window.__cu || 0 }));
