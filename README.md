@@ -8,12 +8,15 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 
 - Añadir tus audios (mp3, m4a, wav, ogg, flac…) arrastrándolos o desde el botón **+ Añadir**.
 - Reproductor a pantalla completa con disco, formas, anillos de progreso y fondo personalizado por canción.
-- Varias canciones en cola, aleatorio, repetir, favoritas, listas propias, listas inteligentes, vistas de **Álbumes** y **Artistas**, y pestaña de **Videos**.
+- Varias canciones en cola, aleatorio, repetir, favoritas, listas propias, listas inteligentes, vistas de **Álbumes** y **Artistas**, y pestaña de **Videos** con miniaturas y **Picture-in-Picture**.
+- Ajustes incluye enlaces a **fuentes legales de música** (Jamendo, Free Music Archive, Internet Archive, Pixabay Music, ccMixter y Bandcamp).
 - **Crossfade real** entre canciones (0/2/4/6 s) con doble reproductor y **radio infinita** al terminar la cola.
-- **Editar título, artista y álbum** directamente desde la app.
-- Letras `.lrc` o `.txt` (y letras incrustadas en archivos): panel con todas las líneas, clic para saltar, ajuste de retraso ±0.5 s y vista sincronizada.
+- **Editar título, artista y álbum** directamente desde la app, con **valoración de 1 a 5 estrellas** y botones para buscar la portada en **Google Imágenes** o la canción en **YouTube**.
+- **Listas inteligentes personalizadas** por reglas (valoración mínima, etiqueta, artista, álbum, reproducciones, favoritas), además de **importar/exportar M3U** e **importar una carpeta** de música en PC.
+- **Estadísticas** de tiempo escuchado, reproducciones, canciones, artistas y álbumes más escuchados.
+- Letras `.lrc` o `.txt` (y letras incrustadas en archivos): panel con todas las líneas, clic para saltar, ajuste de retraso ±0.5 s, vista sincronizada y **letras a pantalla completa** con fondo desenfocado.
 - **Compartir archivos con la app** desde el móvil (Share Target) y abrir audios/videos con Mi música (file handlers).
-- Panel de efectos de audio rediseñado (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto…) con intensidad ajustable y accesos rápidos.
+- Panel de efectos de audio rediseñado (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto…) con intensidad ajustable, **presets propios guardados** y comparación **A/B** con el original.
 - Ecualizador de 5 bandas, más estilos de disco (holográfico, plasma, rejilla retro, metal, caramelo), nuevos efectos de pantalla (synthwave, nevada, destellos) y detección adaptativa de ritmo/BPM.
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
@@ -30,10 +33,23 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 
 > **Importante:** las canciones viven en el almacenamiento del navegador de ese dispositivo. Si borras los datos del sitio o desinstalas la app sin haber exportado una copia, las pierdes. Exporta una copia de vez en cuando.
 
+## Conseguir música legalmente
+
+La app no descarga música de YouTube ni de otras plataformas: solo reproduce tus propios archivos o música descargada legalmente. Si buscas música gratis y legal, puedes usar:
+
+- **Jamendo** (https://jamendo.com) y **Free Music Archive** (https://freemusicarchive.org): artistas independientes con licencias Creative Commons.
+- **Internet Archive** (https://archive.org/details/audio): grabaciones de dominio público y colecciones libres.
+- **Pixabay Music** (https://pixabay.com/music/) y **ccMixter** (https://ccmixter.org): música libre para proyectos personales.
+- **Bandcamp** (https://bandcamp.com): comprar y descargar directamente de artistas.
+- **YouTube Audio Library** (https://studio.youtube.com): pistas gratuitas para creadores (requiere cuenta de YouTube).
+- También puedes digitalizar tus propios CD o usar música que ya tengas comprada.
+
+Recuerda respetar los derechos de autor y las licencias de cada canción. Los botones «Google Imágenes» y «YouTube» de la app solo abren una búsqueda en el navegador para encontrar portadas o vídeos; no descargan contenido.
+
 ## Privacidad
 
 - Todo se procesa y guarda en el dispositivo (IndexedDB y `localStorage`).
-- No hay analítica, cuentas ni servicios externos.
+- No hay analítica ni cuentas. Los enlaces a Google Imágenes/YouTube y las fuentes legales solo se abren cuando tú los pulsas.
 - Solo se usa el servidor público STUN de Google cuando eliges **Enviar / Recibir** entre dispositivos para establecer la conexión.
 
 ## Estructura
@@ -68,7 +84,7 @@ La app se publica con **GitHub Pages** desde la rama `main`. Al subir cambios a 
 - Sube siempre los archivos que hayas cambiado juntos (por ejemplo `app.js` y `styles.css` si tocaste ambos).
 - La primera vez que se actualiza el service worker, si tenías una versión antigua abierta puede verse la anterior: ciérrala y ábrela de nuevo.
 - Cuando la app detecta una versión nueva muestra el aviso «Nueva versión lista. Toca aquí para recargar».
-- Si cambias archivos cacheados, sube el número de `CACHE` en `sw.js` (por ejemplo `mi-musica-v23` → `mi-musica-v24`).
+- Si cambias archivos cacheados, sube el número de `CACHE` en `sw.js` (por ejemplo `mi-musica-v24` → `mi-musica-v25`).
 
 ## Límites conocidos
 

@@ -72,6 +72,7 @@
 - v21: código separado en index.html, styles.css y app.js; carga perezosa real de canciones (índice en IndexedDB) y portadas por demanda
 - v22: Álbumes y Artistas; etiquetas de FLAC, M4A/MP4, OGG/Opus; pestaña de Videos; panel de efectos de audio rediseñado; recorte de portada por gestos; videos más estables; ritmo/BPM adaptativo y efectos más fluidos; copia de seguridad validada y con videos; atajos/botón de instalar y mejor accesibilidad
 - v23: crossfade real con doble reproductor; Share Target y abrir archivos con la app; editar artista y álbum; letras con panel, clic para saltar, ajuste de retraso y letras incrustadas; radio infinita; nuevos estilos de disco y efectos de pantalla; audio lo-fi y concierto; reproductores rediseñados (cassette, vinilo, CD, parlantes); diseño adaptado a PC y móvil
+- v24: valoración con estrellas; listas inteligentes personalizadas por reglas; estadísticas de tiempo escuchado; importar carpeta y M3U/exportar M3U; presets de audio y comparación A/B; letras a pantalla completa; miniaturas y PiP en videos; enlaces a Google Imágenes y YouTube para buscar portada/canción; fuentes legales de música; renderizado diferido para bibliotecas grandes
 
 ## Ideas siguientes
 - Portada y datos (artista, álbum) leídos del archivo

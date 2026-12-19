@@ -1,4 +1,4 @@
-const CACHE='mi-musica-v23';
+const CACHE='mi-musica-v24';
 const FILES=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 const SHARE='mm-share';

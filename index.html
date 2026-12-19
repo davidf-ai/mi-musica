@@ -28,6 +28,8 @@
   <label class="r">Nombre <input class="in" id="cn"></label>
   <label class="r">Artista <input class="in" id="car" placeholder="Sin artista"></label>
   <label class="r">Álbum <input class="in" id="cal" placeholder="Sin álbum"></label>
+  <div class="r"><span>Valoración</span><span class="stars" id="rateStars" role="radiogroup" aria-label="Valoración"></span></div>
+  <div class="r"><span>Buscar en la web</span><span><button class="btn" id="gimg" title="Buscar portada en Google Imágenes">Google Imágenes</button> <button class="btn" id="gyt" title="Buscar canción en YouTube">YouTube</button></span></div>
   <label class="r">Color <input type="range" id="ch" min="0" max="360"></label>
   <label class="r">Estilo <select class="sel" id="cs"><option value="vinyl">Vinilo</option><option value="rings">Anillos</option><option value="solid">Sólido</option><option value="glass">Cristal</option><option value="aurora">Aurora</option><option value="custom">Mis colores</option><option value="neon">Neón</option><option value="crystal">Cristal facetado</option><option value="galaxy">Galaxia</option><option value="holo">Holográfico</option><option value="plasma">Plasma</option><option value="grid">Rejilla retro</option><option value="metal">Metal cepillado</option><option value="candy">Caramelo</option></select></label>
   <div class="r"><span>Colores (mezcla)</span><span><input type="color" id="k0" aria-label="Color 1"><input type="color" id="k1" aria-label="Color 2"><input type="color" id="k2" aria-label="Color 3"></span></div>
@@ -53,6 +55,12 @@
    <select class="sel" id="cx" hidden aria-hidden="true"><option value="">Normal</option><option value="slow">Slowed + reverb</option><option value="ssl">Super slowed</option><option value="vapor">Vaporwave</option><option value="fast">Sped up</option><option value="nc">Nightcore fuerte</option><option value="rev">Solo reverb</option><option value="bass">Bass boost</option><option value="phonk">Phonk (graves + saturación)</option><option value="echo">Eco</option><option value="d8">8D (gira entre oídos)</option><option value="radio">Radio / teléfono</option><option value="muff">Desde otra habitación</option><option value="sat">Saturación</option><option value="lofi">Lo-fi</option><option value="concert">Concierto</option></select>
    <label class="fx-int"><span>Intensidad</span><input type="range" id="cfi" min="20" max="150" value="100" aria-label="Intensidad del efecto"><output id="cfiOut">100%</output></label>
    <p class="fx-hint" id="fxHint">Sin cambios en la canción.</p>
+  </div></div>
+  <div class="r fx-row"><div class="fx-panel">
+   <div class="fx-title"><span>Presets y comparar</span></div>
+   <div class="fx-preset"><input class="in" id="fxn" placeholder="Nombre del preset"><button class="btn" id="fxsv">Guardar</button></div>
+   <div class="fx-preset"><select class="sel" id="fxsel"></select><button class="btn" id="fxap">Aplicar</button><button class="btn" id="fxdl">Borrar</button></div>
+   <div class="fx-preset"><button class="btn" id="fxAB" aria-pressed="false">A/B: escuchar sin efecto</button></div>
   </div></div>
   <label class="r">Ecualizador <select class="sel" id="cq"></select></label>
   <label class="r">Efecto al ritmo <select class="sel" id="ce"><option value="">Ninguno</option><option value="shake">Sacudida</option><option value="flash">Destello</option><option value="glitch">Glitch de color</option><option value="zoom">Zoom al ritmo</option><option value="tilt">Inclinación</option><option value="strobe">Estroboscopio</option><option value="invert">Inversión de color</option></select></label>
@@ -87,8 +95,8 @@
   <div class="r"><span>Recortar portada</span><span><button class="btn" id="cadjb">Mover y recortar</button> <button class="btn" id="ccen">Centrar</button></span></div>
   <input type="file" id="cfile" accept="image/*,video/*" hidden>
  </div>
-<div class="sheet" id="qs" role="dialog" aria-modal="true" aria-label="Cola de reproducción"><b>Cola de reproducción</b><div id="ql"></div></div><div class="sheet lsheet" id="lyrSheet" role="dialog" aria-modal="true" aria-label="Letra"><div class="lhead"><b>Letra</b><button class="btn" id="lyrClose">Cerrar</button></div><div id="lyrList"></div></div><div id="fl"></div><div id="tex"></div></section>
-<section id="vplayer" hidden role="dialog" aria-modal="true" aria-label="Reproductor de video"><div class="vph"><b id="vptitle"></b><button class="btn" id="vpclose">Cerrar</button></div><video id="vplay" controls playsinline preload="metadata"></video></section>
+<div class="sheet" id="qs" role="dialog" aria-modal="true" aria-label="Cola de reproducción"><b>Cola de reproducción</b><div id="ql"></div></div><div class="sheet lsheet" id="lyrSheet" role="dialog" aria-modal="true" aria-label="Letra"><div class="lhead"><b>Letra</b><span><button class="btn" id="lyrExpand">Pantalla completa</button> <button class="btn" id="lyrClose">Cerrar</button></span></div><div id="lyrList"></div></div><div id="fl"></div><div id="tex"></div></section>
+<section id="vplayer" hidden role="dialog" aria-modal="true" aria-label="Reproductor de video"><div class="vph"><b id="vptitle"></b><span><button class="btn" id="vppip" hidden>PiP</button> <button class="btn" id="vpclose">Cerrar</button></span></div><video id="vplay" controls playsinline preload="metadata"></video></section>
 <input type="file" id="file" accept="audio/*" multiple hidden>
 <input type="file" id="vfile" accept="video/*" multiple hidden>
 
