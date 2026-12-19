@@ -437,6 +437,35 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     pass('Emulación móvil táctil' + (BROWSER === 'chromium' ? ' con CPU 4× más lenta' : '') + ' sin desbordes ni errores');
     await mctx.close();
 
+    // 14) Auditoría de todos los estilos, efectos, reproductores, looks y temas
+    const ctx8 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p8 = await ctx8.newPage(); const errs8 = []; p8.on('pageerror', e => errs8.push(e.message)); p8.on('console', m => { if (m.type() === 'error') errs8.push('console: ' + m.text()); });
+    await p8.goto(base, { waitUntil: 'load' }); await p8.waitForSelector('.tab[data-v="songs"]'); await waitReady(p8);
+    await p8.setInputFiles('#file', longWavPath); await p8.waitForSelector('.card');
+    await p8.click('.card'); await p8.waitForFunction(() => !A.paused, null, { timeout: 8000 });
+    const audit = await p8.evaluate(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms)); A.loop = true;
+      const id = tracks[0].id, m = meta[id] || (meta[id] = {});
+      const lists = { styles: [...document.querySelectorAll('#cs option')].map(o => o.value), z: [...document.querySelectorAll('#cz option')].map(o => o.value), z2: [...document.querySelectorAll('#z2 option')].map(o => o.value), be: [...document.querySelectorAll('#ce option')].map(o => o.value), pl: [...document.querySelectorAll('#pl option')].map(o => o.value), fx: [...document.querySelectorAll('#cx option')].map(o => o.value), looks: Object.keys(LOOKS), themes: ['', ...Object.keys(THEMES)] };
+      const errs = [];
+      for (const s of lists.styles) { try { m.s = s; skin(false); buildPl2(by[id], m); await sleep(25); } catch (e) { errs.push('style ' + s + ': ' + e.message); } }
+      for (const v of lists.z) { try { m.z = v; skin(false); await sleep(50); } catch (e) { errs.push('z ' + v + ': ' + e.message); } }
+      for (const v of lists.z2) { try { m.z2 = v; skin(false); await sleep(50); } catch (e) { errs.push('z2 ' + v + ': ' + e.message); } }
+      for (const v of lists.be) { try { m.be = v; skin(false); await sleep(40); } catch (e) { errs.push('be ' + v + ': ' + e.message); } }
+      for (const v of lists.pl) { try { m.pl = v; skin(false); buildPl2(by[id], m); await sleep(25); } catch (e) { errs.push('pl ' + v + ': ' + e.message); } }
+      for (const v of lists.fx) { try { m.fx = v; skin(false); await sleep(20); } catch (e) { errs.push('fx ' + v + ': ' + e.message); } }
+      for (const n of lists.looks) { try { applyLook(id, n); skin(true); await sleep(30); } catch (e) { errs.push('look ' + n + ': ' + e.message); } }
+      for (const th of lists.themes) { try { localStorage.setItem('mm-th', th); applyUI(); tc(); await sleep(20); const cs = getComputedStyle(document.documentElement); if (!cs.getPropertyValue('--ac').trim()) errs.push('theme ' + th + ' sin --ac'); } catch (e) { errs.push('theme ' + th + ': ' + e.message); } }
+      localStorage.setItem('mm-th', ''); applyUI(); A.loop = false;
+      return { errs, counts: { styles: lists.styles.length, z: lists.z.length, z2: lists.z2.length, be: lists.be.length, pl: lists.pl.length, fx: lists.fx.length, themes: lists.themes.length - 1, looks: lists.looks.length }, gridCards: document.querySelectorAll('#csGrid .fx-card, #zGrid .fx-card, #z2Grid .fx-card, #beGrid .fx-card, #plGrid .fx-card').length, fxPerf: document.querySelectorAll('#z2Grid .fx-perf').length };
+    });
+    assert.strictEqual(audit.errs.length, 0, 'Auditoría errores: ' + audit.errs.join(' | '));
+    assert(audit.counts.styles >= 14 && audit.counts.fx >= 19 && audit.counts.themes >= 8 && audit.counts.looks >= 12);
+    assert(audit.gridCards >= 53); assert(audit.fxPerf >= 17);
+    assert.strictEqual(errs8.length, 0, 'Errores auditoría: ' + errs8.join(' | '));
+    pass('Auditoría completa: ' + audit.counts.styles + ' estilos, ' + audit.counts.fx + ' efectos de audio, ' + audit.counts.z + ' de sonido, ' + audit.counts.z2 + ' de pantalla, ' + audit.counts.be + ' al ritmo, ' + audit.counts.pl + ' reproductores, ' + audit.counts.themes + ' temas y ' + audit.counts.looks + ' looks sin errores');
+    await ctx8.close();
+
     await ctx.close();
     assert.strictEqual(errors.length, 0, 'Errores inesperados: ' + errors.join(' | '));
     console.log('\nTODAS LAS PRUEBAS PASARON');

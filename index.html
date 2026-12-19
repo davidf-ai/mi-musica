@@ -31,13 +31,25 @@
   <div class="r"><span>Valoración</span><span class="stars" id="rateStars" role="radiogroup" aria-label="Valoración"></span></div>
   <div class="r"><span>Buscar en la web</span><span><button class="btn" id="gimg" title="Buscar portada en Google Imágenes">Google Imágenes</button> <button class="btn" id="gyt" title="Buscar canción en YouTube">YouTube</button></span></div>
   <label class="r">Color <input type="range" id="ch" min="0" max="360"></label>
-  <label class="r">Estilo <select class="sel" id="cs"><option value="vinyl">Vinilo</option><option value="rings">Anillos</option><option value="solid">Sólido</option><option value="glass">Cristal</option><option value="aurora">Aurora</option><option value="custom">Mis colores</option><option value="neon">Neón</option><option value="crystal">Cristal facetado</option><option value="galaxy">Galaxia</option><option value="holo">Holográfico</option><option value="plasma">Plasma</option><option value="grid">Rejilla retro</option><option value="metal">Metal cepillado</option><option value="candy">Caramelo</option></select></label>
+  <div class="r fx-row" id="rowStyle"><div class="fx-panel">
+   <div class="fx-title"><span>Estilo del disco</span><b id="csNow">Vinilo</b></div>
+   <div class="fx-grid fx-grid-compact" id="csGrid" role="radiogroup" aria-label="Estilo del disco"></div>
+   <select class="sel" id="cs" hidden aria-hidden="true"><option value="vinyl">Vinilo</option><option value="rings">Anillos</option><option value="solid">Sólido</option><option value="glass">Cristal</option><option value="aurora">Aurora</option><option value="custom">Mis colores</option><option value="neon">Neón</option><option value="crystal">Cristal facetado</option><option value="galaxy">Galaxia</option><option value="holo">Holográfico</option><option value="plasma">Plasma</option><option value="grid">Rejilla retro</option><option value="metal">Metal cepillado</option><option value="candy">Caramelo</option></select>
+  </div></div>
   <div class="r"><span>Colores (mezcla)</span><span><input type="color" id="k0" aria-label="Color 1"><input type="color" id="k1" aria-label="Color 2"><input type="color" id="k2" aria-label="Color 3"></span></div>
   <label class="r">Degradado <select class="sel" id="cg"><option value="linear">Lineal</option><option value="radial">Radial</option><option value="conic">Cónico</option><option value="solid">Un solo color</option></select></label>
-  <label class="r">Movimiento del disco <select class="sel" id="cm"><option value="spin">Girar</option><option value="none">Quieto</option><option value="sway">Balanceo</option><option value="float">Flotar</option></select></label>
-  <label class="r">Velocidad <select class="sel" id="cp"><option value="14">Lenta</option><option value="8">Normal</option><option value="4">Rápida</option></select></label>
-  <label class="r">Efecto con el sonido <select class="sel" id="cz"><option value="wave">Ondas (anillo)</option><option value="bars">Barras</option><option value="vapor">Vapor</option><option value="sparks">Chispas</option><option value="snow">Nieve</option><option value="ripple">Ondas expansivas</option><option value="rays">Rayos de luz</option><option value="orbit">Órbita</option><option value="off">Ninguno</option></select></label>
-  <label class="r">Efecto de pantalla <select class="sel" id="z2"><option value="">Ninguno</option><option value="floor">Barras abajo</option><option value="smoke">Humo en las esquinas</option><option value="stars">Estrellas</option><option value="embers">Brasas que suben</option><option value="rain">Lluvia neón</option><option value="fire">Luciérnagas</option><option value="aurora">Aurora boreal</option><option value="matrix">Código (matrix)</option><option value="bubbles">Burbujas</option><option value="petals">Pétalos</option><option value="confetti">Confeti</option><option value="lightning">Relámpagos</option><option value="scan">Pantalla antigua (CRT)</option><option value="synth">Rejilla synthwave</option><option value="snowfall">Nevada</option><option value="sparkles">Destellos</option></select></label>
+  <label class="r" id="rowMove">Movimiento del disco <select class="sel" id="cm"><option value="spin">Girar</option><option value="none">Quieto</option><option value="sway">Balanceo</option><option value="float">Flotar</option></select></label>
+  <label class="r" id="rowSpeed">Velocidad <select class="sel" id="cp"><option value="14">Lenta</option><option value="8">Normal</option><option value="4">Rápida</option></select></label>
+  <div class="r fx-row"><div class="fx-panel">
+   <div class="fx-title"><span>Efecto con el sonido</span><b id="zNow">Ondas</b></div>
+   <div class="fx-grid fx-grid-compact" id="zGrid" role="radiogroup" aria-label="Efecto con el sonido"></div>
+   <select class="sel" id="cz" hidden aria-hidden="true"><option value="wave">Ondas (anillo)</option><option value="bars">Barras</option><option value="vapor">Vapor</option><option value="sparks">Chispas</option><option value="snow">Nieve</option><option value="ripple">Ondas expansivas</option><option value="rays">Rayos de luz</option><option value="orbit">Órbita</option><option value="off">Ninguno</option></select>
+  </div></div>
+  <div class="r fx-row"><div class="fx-panel">
+   <div class="fx-title"><span>Efecto de pantalla</span><b id="z2Now">Ninguno</b></div>
+   <div class="fx-grid fx-grid-compact fx-scroll" id="z2Grid" role="radiogroup" aria-label="Efecto de pantalla"></div>
+   <select class="sel" id="z2" hidden aria-hidden="true"><option value="">Ninguno</option><option value="floor">Barras abajo</option><option value="smoke">Humo en las esquinas</option><option value="stars">Estrellas</option><option value="embers">Brasas que suben</option><option value="rain">Lluvia neón</option><option value="fire">Luciérnagas</option><option value="aurora">Aurora boreal</option><option value="matrix">Código (matrix)</option><option value="bubbles">Burbujas</option><option value="petals">Pétalos</option><option value="confetti">Confeti</option><option value="lightning">Relámpagos</option><option value="scan">Pantalla antigua (CRT)</option><option value="synth">Rejilla synthwave</option><option value="snowfall">Nevada</option><option value="sparkles">Destellos</option></select>
+  </div></div>
   <label class="r">Color de partículas <select class="sel" id="pc"><option value="">Automático</option><option value="k0">Color 1</option><option value="k1">Color 2</option><option value="k2">Color 3</option><option value="w">Blanco</option><option value="rb">Arcoíris</option><option value="x">Elegir…</option></select></label>
   <div class="r"><span>Color elegido</span><input type="color" id="pcc" value="#ffffff"></div>
   <label class="r">Cantidad <select class="sel" id="pa"><option value="l">Poca</option><option value="">Normal</option><option value="h">Mucha</option></select></label>
@@ -52,7 +64,7 @@
   <div class="r fx-row"><div class="fx-panel">
    <div class="fx-title"><span>Efecto de audio</span><b id="fxNow">Normal</b></div>
    <div class="fx-grid" id="fxGrid" role="radiogroup" aria-label="Efecto de audio"></div>
-   <select class="sel" id="cx" hidden aria-hidden="true"><option value="">Normal</option><option value="slow">Slowed + reverb</option><option value="ssl">Super slowed</option><option value="vapor">Vaporwave</option><option value="fast">Sped up</option><option value="nc">Nightcore fuerte</option><option value="rev">Solo reverb</option><option value="bass">Bass boost</option><option value="phonk">Phonk (graves + saturación)</option><option value="echo">Eco</option><option value="d8">8D (gira entre oídos)</option><option value="radio">Radio / teléfono</option><option value="muff">Desde otra habitación</option><option value="sat">Saturación</option><option value="lofi">Lo-fi</option><option value="concert">Concierto</option></select>
+   <select class="sel" id="cx" hidden aria-hidden="true"><option value="">Normal</option><option value="slow">Slowed + reverb</option><option value="ssl">Super slowed</option><option value="vapor">Vaporwave</option><option value="fast">Sped up</option><option value="nc">Nightcore fuerte</option><option value="rev">Solo reverb</option><option value="bass">Bass boost</option><option value="phonk">Phonk (graves + saturación)</option><option value="echo">Eco</option><option value="d8">8D (gira entre oídos)</option><option value="radio">Radio / teléfono</option><option value="muff">Desde otra habitación</option><option value="sat">Saturación</option><option value="lofi">Lo-fi</option><option value="concert">Concierto</option><option value="underwater">Submarino</option><option value="chiptune">Chiptune 8 bits</option><option value="megaphone">Megáfono</option></select>
    <label class="fx-int"><span>Intensidad</span><input type="range" id="cfi" min="20" max="150" value="100" aria-label="Intensidad del efecto"><output id="cfiOut">100%</output></label>
    <p class="fx-hint" id="fxHint">Sin cambios en la canción.</p>
   </div></div>
@@ -63,7 +75,13 @@
    <div class="fx-preset"><button class="btn" id="fxAB" aria-pressed="false">A/B: escuchar sin efecto</button></div>
   </div></div>
   <label class="r">Ecualizador <select class="sel" id="cq"></select></label>
-  <label class="r">Efecto al ritmo <select class="sel" id="ce"><option value="">Ninguno</option><option value="shake">Sacudida</option><option value="flash">Destello</option><option value="glitch">Glitch de color</option><option value="zoom">Zoom al ritmo</option><option value="tilt">Inclinación</option><option value="strobe">Estroboscopio</option><option value="invert">Inversión de color</option></select></label>
+  <div class="r fx-row"><div class="fx-panel">
+   <div class="fx-title"><span>Efecto al ritmo</span><b id="beNow">Ninguno</b></div>
+   <div class="fx-grid fx-grid-compact" id="beGrid" role="radiogroup" aria-label="Efecto al ritmo"></div>
+   <select class="sel" id="ce" hidden aria-hidden="true"><option value="">Ninguno</option><option value="shake">Sacudida</option><option value="flash">Destello</option><option value="glitch">Glitch de color</option><option value="zoom">Zoom al ritmo</option><option value="tilt">Inclinación</option><option value="strobe">Estroboscopio</option><option value="invert">Inversión de color</option></select>
+  </div></div>
+  <div class="r"><span>Ritmo detectado</span><b id="bpmShow">— BPM</b></div>
+  <label class="r">Sensibilidad del ritmo <input type="range" id="bsens" min="50" max="150" value="100" aria-label="Sensibilidad del ritmo"><output id="bsensOut">100%</output></label>
   <div class="r"><span>Repetir fragmento</span><span><button class="btn" id="la">Inicio</button> <button class="btn" id="lb">Fin</button> <button class="btn" id="lx">Quitar</button></span></div>
   <div class="r"><button class="btn" id="lbtn">Cargar letra (.lrc o .txt)</button><button class="btn" id="ldel">Quitar letra</button></div>
   <div class="r"><span>Ajuste de letra</span><span class="lyo"><button class="btn" id="lyoDown" aria-label="Adelantar letra">−0.5s</button><b id="lyoVal">0.0s</b><button class="btn" id="lyoUp" aria-label="Retrasar letra">+0.5s</button></span></div><input type="file" id="lfile" accept=".lrc,.txt,text/*" hidden>
@@ -78,7 +96,11 @@
   <div class="r"><input class="in" id="tgn" placeholder="Nueva etiqueta" maxlength="20"><input type="color" id="tgk" value="#ff5a7a"><button class="btn" id="tga">Crear</button></div>
   <div class="r"><div id="lkg" class="lkg"></div></div>
   <div class="r"><button class="btn" id="lka">Aplicar el último look a todas</button></div>
-  <label class="r">Reproductor <select class="sel" id="pl"><option value="">Disco</option><option value="vinyl">Vinilo con brazo</option><option value="cassette">Cassette</option><option value="cd">CD brillante</option><option value="spk">Parlantes</option></select></label>
+  <div class="r fx-row"><div class="fx-panel">
+   <div class="fx-title"><span>Reproductor</span><b id="plNow">Disco</b></div>
+   <div class="fx-grid fx-grid-compact" id="plGrid" role="radiogroup" aria-label="Reproductor"></div>
+   <select class="sel" id="pl" hidden aria-hidden="true"><option value="">Disco</option><option value="vinyl">Vinilo con brazo</option><option value="cassette">Cassette</option><option value="cd">CD brillante</option><option value="spk">Parlantes</option></select>
+  </div></div>
   <label class="r">Marco de la portada <select class="sel" id="fr"><option value="">Ninguno</option><option value="pola">Polaroid</option><option value="film">Tira de película</option><option value="neon">Neón</option><option value="gold">Dorado</option></select></label>
   <label class="r">Filtro de la portada <select class="sel" id="cf"><option value="">Ninguno</option><option value="duo">Duotono (color de la canción)</option><option value="vhs">VHS</option><option value="bw">Blanco y negro</option><option value="sepia">Sepia</option><option value="blur">Desenfoque</option><option value="glow">Resplandor</option><option value="neg">Negativo</option><option value="dots">Puntos (halftone)</option></select></label>
   <label class="r">Filtro del fondo <select class="sel" id="bf"><option value="">Ninguno</option><option value="duo">Duotono (color de la canción)</option><option value="vhs">VHS</option><option value="bw">Blanco y negro</option><option value="sepia">Sepia</option><option value="blur">Desenfoque</option><option value="glow">Resplandor</option><option value="neg">Negativo</option></select></label>
@@ -88,8 +110,8 @@
   <label class="r">Animación del título <select class="sel" id="ta"><option value="">Ninguna</option><option value="glitch">Glitch</option><option value="pulse">Late con el ritmo</option><option value="glow">Brillo que respira</option><option value="wave">Letras en ola</option></select></label>
   <label class="r">Texto sobre la portada <input class="in" id="xt" maxlength="24"></label>
   <label class="r">Pegatina <select class="sel" id="xs"><option value="">Ninguna</option><option value="★">★</option><option value="♥">♥</option><option value="⚡">⚡</option><option value="☾">☾</option><option value="✦">✦</option><option value="♪">♪</option></select></label>
-  <label class="r">Forma <select class="sel" id="csh"><option value="circle">Círculo (gira)</option><option value="squircle">Cuadrado suave</option><option value="hexagon">Hexágono</option><option value="diamond">Rombo</option></select></label>
-  <label class="r">Reacción a los graves <select class="sel" id="cr"><option value="0">Sin movimiento</option><option value="1">Suave</option><option value="2">Fuerte</option></select></label>
+  <label class="r" id="rowShape">Forma <select class="sel" id="csh"><option value="circle">Círculo (gira)</option><option value="squircle">Cuadrado suave</option><option value="hexagon">Hexágono</option><option value="diamond">Rombo</option></select></label>
+  <label class="r" id="rowReact">Reacción a los graves <select class="sel" id="cr"><option value="0">Sin movimiento</option><option value="1">Suave</option><option value="2">Fuerte</option></select></label>
   <label class="r"><span>Colorear toda la app</span><input type="checkbox" id="cac"></label>
   <div class="r"><button class="btn" id="cimg">Portada: imagen o video</button><button class="btn" id="cdel">Quitar</button><button class="btn" id="crst">Restablecer</button></div>
   <div class="r"><span>Recortar portada</span><span><button class="btn" id="cadjb">Mover y recortar</button> <button class="btn" id="ccen">Centrar</button></span></div>

@@ -16,8 +16,10 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - **Estadísticas** de tiempo escuchado, reproducciones, canciones, artistas y álbumes más escuchados.
 - Letras `.lrc` o `.txt` (y letras incrustadas en archivos): panel con todas las líneas, clic para saltar, ajuste de retraso ±0.5 s, vista sincronizada y **letras a pantalla completa** con fondo desenfocado.
 - **Compartir archivos con la app** desde el móvil (Share Target) y abrir audios/videos con Mi música (file handlers).
-- Panel de efectos de audio rediseñado (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto…) con intensidad ajustable, **presets propios guardados** y comparación **A/B** con el original.
-- Ecualizador de 5 bandas, más estilos de disco (holográfico, plasma, rejilla retro, metal, caramelo), nuevos efectos de pantalla (synthwave, nevada, destellos) y detección adaptativa de ritmo/BPM.
+- Panel de efectos de audio rediseñado con **19 efectos** (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto, submarino, chiptune, megáfono…) con intensidad ajustable, **presets propios guardados** y comparación **A/B** con el original.
+- **Galerías visuales con emojis** para estilos de disco (14), efectos con el sonido (9), efectos de pantalla (17), efectos al ritmo (8) y reproductores (5), con etiquetas de rendimiento (Ligero / Medio / Pesado / Parpadea). Las opciones que no aplican se ocultan según el reproductor o marco.
+- **8 temas de color** (Neón, Atardecer, Bosque, Océano, Rosa, Obsidiana, Menta y Lavanda) con paletas propias en modo claro y oscuro y selector con muestras.
+- **Galería de 12 looks con miniaturas** reales de disco, **BPM estimado visible** y **sensibilidad del ritmo** ajustable por canción.
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
 - Galería de looks, plantillas de estilo, tarjeta para compartir y envío directo entre dispositivos (WebRTC).
@@ -83,7 +85,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad, crossfade, Share Target y emulación móvil. En CI se ejecuta la matriz Chromium + Firefox.
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad, crossfade, Share Target, emulación móvil y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (38 comprobaciones por navegador).
 
 ## Publicar cambios
 
