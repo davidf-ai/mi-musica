@@ -4,7 +4,7 @@ let listCovT=0;
 function listRefreshCov(){if(view!=='lists'||open)return;clearTimeout(listCovT);listCovT=setTimeout(()=>{if(view==='lists'&&!open)render()},150)}
 const coverUrl=x=>{const tid=x.id,th='th-'+tid,mt=covType(tid),tt=covType(th),cid=mt==='image'?tid:tt==='image'?th:null;if(!cid)return null;const c=cov[cid];if(c)return c.url;loadCov(cid).then(z=>{if(z)listRefreshCov()});return null};
 function dsc(x,l,sz,z,cls){const d=el('div','dsc'+(cls?' '+cls:''));d.style.cssText='left:'+l+'px;width:'+sz+'px;height:'+sz+'px;top:'+(64-sz)/2+'px;z-index:'+z;if(x){d.style.setProperty('--h',hu(x));const u=coverUrl(x);if(u)d.style.backgroundImage='url('+u+')'}else if(!cls)d.classList.add('emp');return d}
-function sqr(x,l,t,sz,z){const d=el('div','sqr');d.style.cssText='left:'+l+'px;top:'+t+'px;width:'+sz+'px;height:'+sz+'px;z-index:'+z;if(x){d.style.setProperty('--h',hu(x));const u=coverUrl(x);if(u)d.style.backgroundImage='url('+u+')';else d.textContent='♪'}else d.textContent='♪';return d}
+function sqr(x,l,t,sz,z){const d=el('div','sqr');d.style.cssText='left:'+l+'px;top:'+t+'px;width:'+sz+'px;height:'+sz+'px;z-index:'+z;if(x){d.style.setProperty('--h',hu(x));const u=coverUrl(x);if(u)d.style.backgroundImage='url('+u+')';else d.innerHTML=ic('music','ph')}else d.innerHTML=ic('music','ph');return d}
 function listIcon(n){const ts=(lists[n]||[]).map(i=>by[i]).filter(Boolean),I=lic[n]||{},c=I.c||hex(hash(n),70,55);let t=I.t||'auto';if(t==='auto')t=ts.length>3?'album':'discs';
   const w=el('div','lic');w.style.setProperty('--lc',c);
   if(t==='discs'){const k=Math.min(3,Math.max(1,ts.length)),cfg={1:[[20,56]],2:[[8,50],[38,50]],3:[[2,46],[26,46],[50,46]]}[k];cfg.forEach(([l,sz],i)=>w.appendChild(dsc(ts[i],l,sz,10-i)))}
@@ -14,7 +14,7 @@ function listIcon(n){const ts=(lists[n]||[]).map(i=>by[i]).filter(Boolean),I=lic
   else if(t==='cd')w.appendChild(dsc(null,20,56,1,'cdd'));
   else if(t==='cassette')w.innerHTML="<svg viewBox='0 0 96 64' width='96' height='64' aria-hidden='true'><rect x='4' y='6' width='88' height='52' rx='7' fill='"+c+"'/><rect x='12' y='12' width='72' height='26' rx='4' fill='#fff' opacity='.92'/><circle cx='34' cy='25' r='7' fill='#2a2a35'/><circle cx='62' cy='25' r='7' fill='#2a2a35'/><circle cx='34' cy='25' r='2.5' fill='#fff'/><circle cx='62' cy='25' r='2.5' fill='#fff'/><path d='M20 46h56l-5 9H25z' fill='#00000040'/><circle cx='28' cy='50' r='2' fill='#fff8'/><circle cx='68' cy='50' r='2' fill='#fff8'/></svg>";
   return w}
-function listCard(n){const box=el('div','lcard'),r=el('div','row lrow'),tx=el('div'),b=el('b'),sp=el('span'),ed=el('button','btn','Personalizar'),k=lists[n].length;
+function listCard(n){const box=el('div','lcard'),r=el('div','row lcr'),tx=el('div'),b=el('b'),sp=el('span'),ed=el('button','btn','Personalizar'),k=lists[n].length;
   b.textContent=n;sp.textContent=k+(k===1?' canción':' canciones');sp.style.color='var(--mu)';tx.append(b,sp);tx.style.cssText='flex:1;min-width:0;display:flex;flex-direction:column';
   r.append(listIcon(n),tx,ed);r.onclick=e=>{if(e.target.closest('button'))return;open=n;render()};
   const pn=el('div','led');pn.hidden=true;pn.innerHTML="<label>Icono <select class='sel'><option value='auto'>Automático</option><option value='discs'>Discos</option><option value='album'>Álbum</option><option value='cassette'>Cassette</option><option value='vinyl'>Vinilo</option><option value='cd'>CD</option><option value='stack'>Pila de portadas</option></select></label><label>Color <input type='color'></label><label>Nombre <input class='in'></label><button class='btn m'>Guardar</button>";
@@ -82,13 +82,12 @@ $('#main').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||perfM=
 $('#main').addEventListener('pointerout',e=>{const c=e.target.closest&&e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))c.querySelector('.art').style.transform=''});
 
 /* v16: corazones, favoritas e interfaz */
-const HEART="<svg class='hs' viewBox='0 0 24 24' aria-hidden='true'><path d='M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 5.6 3.2C14 6.1 15.6 5 17.6 5 21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z'/></svg>",
- MORE="<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='5' cy='12' r='2'/><circle cx='12' cy='12' r='2'/><circle cx='19' cy='12' r='2'/></svg>",
- PLAYI="<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M8 5v14l11-7z'/></svg>",
- GRIDI="<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'/></svg>",
- LISTI="<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z'/></svg>";
+const HEART=ic('heart','hs'),
+ MORE=ic('ellipsis'),
+ PLAYI=ic('play','fl'),
+ GRIDI=ic('layout-grid'),
+ LISTI=ic('list');
 let favT={},favSort='rec',vmode=localStorage.getItem('mm-vm')||'grid';
-$('#fav').innerHTML=HEART;$('#mfv').innerHTML=HEART;
 $('#mfv').onclick=e=>{e.stopPropagation();if(cur)toggleFav(cur,e.currentTarget)};
 function badges(){const set=(v,n)=>{const e=document.querySelector('.tab[data-v='+v+'] .bd');if(e){e.textContent=n>99?'99+':n;e.hidden=!n}};set('songs',tracks.length);set('favs',favs.size);set('lists',ulists().length);set('videos',videos.length)}
 function toggleFav(id,b){const on=!favs.has(id);if(on){favs.add(id);favT[id]=Date.now()}else{favs.delete(id);delete favT[id]}sv();
@@ -101,7 +100,7 @@ const favList=()=>tracks.filter(t=>favs.has(t.id)).sort(favCmp);
 function playFavs(sh){const l=favList();if(!l.length)return toast('Aún no tienes favoritas');shuf=sh;$('#shuf').classList.toggle('on',sh);sv();const ids2=l.map(x=>x.id);play(sh?ids2[Math.random()*ids2.length|0]:ids2[0],ids2,true)}
 function favHero(){const ts=favList(),h=el('div','fhero'),col=el('div','fcol');ts.slice(0,4).forEach(t=>col.appendChild(art(t)));if(!ts.length){const e=el('div','art');e.innerHTML=HEART;col.appendChild(e)}
   const tx=el('div','ftx'),b=el('b','','Tus favoritas'),sp=el('span','',ts.length+(ts.length===1?' canción':' canciones')),ac=el('div','facts'),pa=el('button','btn m'),ps=el('button','btn'),ss=el('select','sel',"<option value='rec'>Recién añadidas</option><option value='az'>A–Z</option><option value='top'>Más escuchadas</option>");
-  pa.innerHTML=PLAYI+'Reproducir';ps.textContent='Aleatorio';ss.value=favSort;ss.onchange=e=>{favSort=e.target.value;drawGrid()};pa.onclick=()=>playFavs(false);ps.onclick=()=>playFavs(true);
+  pa.innerHTML=PLAYI+'Reproducir';ps.innerHTML=ic('shuffle','lead')+'Aleatorio';ss.value=favSort;ss.onchange=e=>{favSort=e.target.value;drawGrid()};pa.onclick=()=>playFavs(false);ps.onclick=()=>playFavs(true);
   ac.append(pa,ps,ss);tx.append(b,sp,ac);h.append(col,tx);return h}
 function pAll(){const b=el('button','btn');b.innerHTML=PLAYI+'Reproducir';b.onclick=()=>{const l=view==='favs'?favList():shown();if(!l.length)return toast('No hay canciones');play(l[0].id,l.map(x=>x.id),true)};return b}
 function vtog(){const b=el('button','btn');b.setAttribute('aria-label','Cambiar vista');b.innerHTML=vmode==='list'?GRIDI:LISTI;b.onclick=()=>{vmode=vmode==='list'?'grid':'list';try{localStorage.setItem('mm-vm',vmode)}catch(e){}b.innerHTML=vmode==='list'?GRIDI:LISTI;drawGrid()};return b}

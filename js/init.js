@@ -3,7 +3,7 @@
   try{const u=new URLSearchParams(location.search),vt=u.get('tab');if(['songs','albums','artists','videos','lists','favs','set'].includes(vt))view=vt}catch(e){}
   let legacyMeta=null;
   try{const p=JSON.parse(localStorage.getItem('mm-prefs')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;favs=new Set(p.favs||[]);lists=p.lists||{};tpl=p.tpl||{};lic=p.lic||{};favT=p.favT||{};tags=p.tags||{};plays=p.plays||{};rec=p.rec||{};fade=p.fade||0;eqv=p.eq||eqv;sortM=p.sort||'add';shuf=!!p.shuffle;rep=p.repeat||0;radioMode=!!p.radio;smartCfg=Array.isArray(p.smart)?p.smart:[];fxTpl=p.fxt||{};
-    if(p.spd){gspd=p.spd;A.defaultPlaybackRate=A.playbackRate=p.spd;B.defaultPlaybackRate=B.playbackRate=p.spd}$('#shuf').classList.toggle('on',shuf);$('#rep').classList.toggle('on',rep>0);$('#rep').textContent=rep===2?'↻1':'↻'}catch(e){}
+    if(p.spd){gspd=p.spd;A.defaultPlaybackRate=A.playbackRate=p.spd;B.defaultPlaybackRate=B.playbackRate=p.spd}$('#shuf').classList.toggle('on',shuf);$('#rep').classList.toggle('on',rep>0);$('#rep').innerHTML=ic(rep===2?'repeat-1':'repeat')}catch(e){}
   try{legacyMeta=localStorage.getItem('mm-meta')}catch(e){}
   try{pos=JSON.parse(localStorage.getItem('mm-pos')||'{}')}catch(e){}
   try{listen=JSON.parse(localStorage.getItem('mm-listen')||'{}')||{}}catch(e){}

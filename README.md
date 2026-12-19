@@ -21,6 +21,7 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - **Contraste automático** en botones y etiquetas cuando el color de una canción es claro, y reproductor a pantalla completa centrado en PC como en móvil.
 - **8 temas de color** (Neón, Atardecer, Bosque, Océano, Rosa, Obsidiana, Menta y Lavanda) con paletas propias en modo claro y oscuro y selector con muestras.
 - **Galería de 12 looks con miniaturas** reales de disco, **BPM estimado visible** y **sensibilidad del ritmo** ajustable por canción.
+- **Iconos vectoriales de Lucide** (licencia ISC) en lugar de símbolos de texto: pestañas, reproductor, tarjetas, cola, listas y ajustes. La licencia está en `LICENSE-ICONS.md`.
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
 - Galería de looks, plantillas de estilo, tarjeta para compartir y envío directo entre dispositivos (WebRTC).
@@ -69,10 +70,12 @@ Recuerda respetar los derechos de autor y las licencias de cada canción. Los bo
 | `js/effects.js` | Efectos, plantillas, cola, partículas y looks |
 | `js/ui.js` | Favoritas, etiquetas, temas, atajos y accesibilidad |
 | `js/extras.js` | Tarjetas, listas inteligentes, etiquetas de archivos, WebRTC y Share Target |
+| `js/icons.js` | Iconos vectoriales (Lucide) y función que los dibuja en los botones |
 | `js/init.js` | Arranque de la app |
 | `sw.js` | Service worker: caché offline y actualizaciones |
 | `manifest.webmanifest` | Datos de instalación de la PWA |
 | `icon-192.png`, `icon-512.png` | Iconos de la app |
+| `LICENSE-ICONS.md` | Licencia de los iconos de Lucide (ISC) |
 | `tests/smoke.cjs` | Pruebas automáticas con Playwright |
 | `.github/workflows/ci.yml` | Ejecuta las pruebas en GitHub Actions |
 | `IDEAS.md` | Registro de cambios y próximas ideas |
@@ -86,7 +89,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad, crossfade, Share Target, emulación móvil y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (38 comprobaciones por navegador).
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (40 comprobaciones por navegador).
 
 ## Publicar cambios
 

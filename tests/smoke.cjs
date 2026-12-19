@@ -466,6 +466,18 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     assert.notStrictEqual(audit.ink, 'rgb(255, 255, 255)');
     assert.strictEqual(errs8.length, 0, 'Errores auditoría: ' + errs8.join(' | '));
     pass('Contraste automático: con acento blanco los botones usan texto oscuro visible');
+    const icons = await p8.evaluate(() => {
+      const textIcons = ['#pp', '#mpp', '#next', '#prev', '#shuf', '#rep', '#fav', '#mfv', '#fclose', '#fmore', '#fq', '#mnx', '#flk'].filter(s => { const e = document.querySelector(s); return !e || e.textContent.trim() !== ''; });
+      const bare = [...document.querySelectorAll('.ib')].filter(b => !b.querySelector('svg.ic')).map(b => b.id || b.getAttribute('aria-label'));
+      const emptySvg = [...document.querySelectorAll('svg.ic')].filter(s => s.childElementCount === 0).length;
+      return { fn: typeof ic === 'function', tabs: document.querySelectorAll('.tab svg.ic').length, textIcons, bare, emptySvg, exp: !!document.querySelector('#exp svg.ic'), pp: !!document.querySelector('#pp svg.ic.fl') };
+    });
+    assert(icons.fn); assert.strictEqual(icons.tabs, 7); assert.deepStrictEqual(icons.textIcons, []); assert.deepStrictEqual(icons.bare, []); assert.strictEqual(icons.emptySvg, 0); assert(icons.exp); assert(icons.pp);
+    await p8.click('#rep'); await p8.click('#rep');
+    assert(await p8.evaluate(() => !!document.querySelector('#rep svg.ic-repeat-1')), 'El icono de repetir una canción no cambió');
+    await p8.click('#rep');
+    assert(await p8.evaluate(() => !!document.querySelector('#rep svg.ic-repeat')), 'El icono de repetir no volvió al estado normal');
+    pass('Iconos vectoriales: todos los botones tienen icono, las 7 pestañas también y repetir cambia de icono');
     pass('Auditoría completa: ' + audit.counts.styles + ' estilos, ' + audit.counts.fx + ' efectos de audio, ' + audit.counts.z + ' de sonido, ' + audit.counts.z2 + ' de pantalla, ' + audit.counts.be + ' al ritmo, ' + audit.counts.pl + ' reproductores, ' + audit.counts.themes + ' temas y ' + audit.counts.looks + ' looks sin errores');
     await ctx8.close();
 
