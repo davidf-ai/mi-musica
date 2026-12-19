@@ -21,7 +21,8 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
 - Galería de looks, plantillas de estilo, tarjeta para compartir y envío directo entre dispositivos (WebRTC).
-- Copia de seguridad completa (incluye videos) con validación de archivos dañados y modo offline real.
+- Copia de seguridad completa (incluye videos) con validación de archivos dañados, **copia automática a una carpeta elegida cada 7 días** (Chrome/Edge/Android compatibles) y modo offline real.
+- Código modular en `js/` y pruebas automáticas en Chromium y Firefox (incluye emulación móvil táctil con CPU 4× más lenta).
 - Diseño adaptado: interfaz de dos columnas en PC y controles compactos en móviles pequeños; pantalla de bloqueo, atajos de teclado, atajos PWA, botón de instalar, temas, accesibilidad y modo de bajo rendimiento.
 
 ## Cómo usarla
@@ -58,7 +59,14 @@ Recuerda respetar los derechos de autor y las licencias de cada canción. Los bo
 |---|---|
 | `index.html` | Estructura HTML de la interfaz |
 | `styles.css` | Todos los estilos visuales |
-| `app.js` | Lógica de la app (biblioteca, reproductor, efectos, videos…) |
+| `js/core.js` | Estado base, almacenamiento IndexedDB y utilidades |
+| `js/library.js` | Tarjetas, biblioteca, ajustes, videos y menús |
+| `js/player.js` | Reproductor, crossfade, audio y eventos |
+| `js/visuals.js` | Colores, fondo, visualizador y personalización |
+| `js/effects.js` | Efectos, plantillas, cola, partículas y looks |
+| `js/ui.js` | Favoritas, etiquetas, temas, atajos y accesibilidad |
+| `js/extras.js` | Tarjetas, listas inteligentes, etiquetas de archivos, WebRTC y Share Target |
+| `js/init.js` | Arranque de la app |
 | `sw.js` | Service worker: caché offline y actualizaciones |
 | `manifest.webmanifest` | Datos de instalación de la PWA |
 | `icon-192.png`, `icon-512.png` | Iconos de la app |
@@ -75,13 +83,13 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un Chrome real sin interfaz y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas y copias de seguridad.
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad, crossfade, Share Target y emulación móvil. En CI se ejecuta la matriz Chromium + Firefox.
 
 ## Publicar cambios
 
-La app se publica con **GitHub Pages** desde la rama `main`. Al subir cambios a `index.html`, `styles.css`, `app.js` o `sw.js`, GitHub Pages los publica en unos segundos/minutos.
+La app se publica con **GitHub Pages** desde la rama `main`. Al subir cambios a `index.html`, `styles.css`, la carpeta `js/` o `sw.js`, GitHub Pages los publica en unos segundos/minutos.
 
-- Sube siempre los archivos que hayas cambiado juntos (por ejemplo `app.js` y `styles.css` si tocaste ambos).
+- Sube siempre los archivos que hayas cambiado juntos (por ejemplo uno o varios archivos de `js/` y `styles.css` si tocaste ambos).
 - La primera vez que se actualiza el service worker, si tenías una versión antigua abierta puede verse la anterior: ciérrala y ábrela de nuevo.
 - Cuando la app detecta una versión nueva muestra el aviso «Nueva versión lista. Toca aquí para recargar».
 - Si cambias archivos cacheados, sube el número de `CACHE` en `sw.js` (por ejemplo `mi-musica-v24` → `mi-musica-v25`).
@@ -93,5 +101,7 @@ La app se publica con **GitHub Pages** desde la rama `main`. Al subir cambios a 
 - Los formatos de video reproducibles dependen del navegador (MP4/WebM suelen funcionar; MKV/MOV pueden fallar en algunos móviles).
 - El crossfade solo se aplica cuando hay una siguiente canción en la cola (o radio infinita activa); con «Repetir una» o al final sin radio se comporta como reproducción normal.
 - Share Target y abrir archivos con la app dependen del navegador/sistema (funciona especialmente bien en Chrome/Android instalado como PWA).
+- La copia automática a carpeta usa File System Access API (Chrome/Edge en PC y Chrome/Android compatible); en otros navegadores se usa la exportación manual.
+- Las pruebas automáticas cubren Chromium y Firefox. WebKit/Safari no se prueba automáticamente porque el WebKit de Playwright en Windows tiene una limitación al guardar blobs en IndexedDB; en Safari real conviene probar la importación de audio manualmente.
 - El envío entre dispositivos depende de que la red permita la conexión P2P; suele funcionar mejor en la misma Wi-Fi.
 - Con bibliotecas muy grandes (varios GB) el navegador puede pedir más espacio o ir más lento en celulares modestos; el **Modo simple** ayuda.

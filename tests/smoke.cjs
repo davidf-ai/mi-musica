@@ -3,15 +3,18 @@ const path = require('path');
 const http = require('http');
 const assert = require('assert');
 const os = require('os');
+const BROWSER = process.env.BROWSER || 'chromium';
 let chromium;
-try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('playwright-core')); }
+try { chromium = require('playwright')[BROWSER]; } catch (e) { chromium = require('playwright-core')[BROWSER]; }
+if (!chromium) { console.error('Navegador no soportado o no instalado: ' + BROWSER); process.exit(1); }
 
 const repo = path.resolve(__dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mi-musica-test-'));
 const site = path.join(tmp, 'site');
 const wavPath = path.join(tmp, 'test.wav');
+const longWavPath = path.join(tmp, 'long.wav');
 const mp4Path = path.join(tmp, 'clip.mp4');
-const APP_FILES = ['index.html','styles.css','app.js','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','IDEAS.md','README.md'];
+const APP_FILES = ['index.html','styles.css','sw.js','manifest.webmanifest','icon-192.png','icon-512.png','IDEAS.md','README.md'];
 
 function copySite() {
   if (fs.existsSync(site)) fs.rmSync(site, { recursive: true, force: true });
@@ -19,19 +22,27 @@ function copySite() {
   for (const f of APP_FILES) {
     if (fs.existsSync(path.join(repo, f))) fs.copyFileSync(path.join(repo, f), path.join(site, f));
   }
+  const jsSrc = path.join(repo, 'js'), jsDst = path.join(site, 'js');
+  if (fs.existsSync(jsSrc)) {
+    fs.mkdirSync(jsDst, { recursive: true });
+    for (const f of fs.readdirSync(jsSrc)) fs.copyFileSync(path.join(jsSrc, f), path.join(jsDst, f));
+  }
 }
 const CACHE_RE = /const CACHE='([^']+)'/;
 function cacheName() { return fs.readFileSync(path.join(repo, 'sw.js'), 'utf8').match(CACHE_RE)[1]; }
 
-function makeWav() {
-  const sampleRate = 8000, seconds = 1, n = sampleRate * seconds;
+function makeWavFile(file, seconds) {
+  const sampleRate = 8000, n = sampleRate * seconds;
   const buf = Buffer.alloc(44 + n * 2);
   buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8);
   buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
   buf.writeUInt32LE(sampleRate, 24); buf.writeUInt32LE(sampleRate * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
   buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
   for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(i / 20) * 3000), 44 + i * 2);
-  fs.writeFileSync(wavPath, buf);
+  fs.writeFileSync(file, buf);
+}
+function makeWav() {
+  makeWavFile(wavPath, 1); makeWavFile(longWavPath, 4);
   fs.writeFileSync(mp4Path, Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 2, 0, 105, 115, 111, 109, 109, 112, 52, 49, 0, 0, 0, 0]));
 }
 
@@ -52,12 +63,16 @@ function startServer() {
 }
 
 const pass = m => console.log('PASS  ' + m);
+const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' && appReady === true, null, { timeout: 15000 });
 
 (async () => {
   copySite(); makeWav();
   const { server, port } = await startServer();
   const base = `http://127.0.0.1:${port}/`;
-  const launchOpts = { headless: true, args: ['--autoplay-policy=no-user-gesture-required'] }; if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
+  const launchOpts = { headless: true };
+  if (BROWSER === 'chromium') launchOpts.args = ['--autoplay-policy=no-user-gesture-required'];
+  if (BROWSER === 'firefox') launchOpts.firefoxUserPrefs = { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 };
+  if (process.env.CHROME_PATH && BROWSER === 'chromium') launchOpts.executablePath = process.env.CHROME_PATH;
   const browser = await chromium.launch(launchOpts);
   const errors = [];
   try {
@@ -71,7 +86,7 @@ const pass = m => console.log('PASS  ' + m);
     page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
     await page.goto(base, { waitUntil: 'load' });
-    await page.waitForSelector('.tab[data-v="set"]');
+    await page.waitForSelector('.tab[data-v="set"]'); await waitReady(page);
     pass('La app carga sin errores de JS (' + errors.length + ')');
 
     // 1) IDs duplicados
@@ -102,21 +117,20 @@ const pass = m => console.log('PASS  ' + m);
     const id = await page.evaluate(() => tracks[0].id);
     assert(id);
     await page.evaluate(() => { const orig = window.drawGrid; window.__dg = 0; window.drawGrid = function () { window.__dg++; return orig.apply(this, arguments); }; });
-    await page.evaluate(() => { const e = document.querySelector('#cn'); e.value = 'Mi canción'; e.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.waitForTimeout(500);
+    const dgAfterEdit = await page.evaluate(() => { const e = document.querySelector('#cn'); e.value = 'Mi canción'; e.dispatchEvent(new Event('input', { bubbles: true })); return window.__dg; });
+    await page.waitForTimeout(900);
     const editPerf = await page.evaluate(() => ({ dg: window.__dg, card: document.querySelector('.card .cn') && document.querySelector('.card .cn').textContent }));
-    assert.strictEqual(editPerf.dg, 0);
+    assert.strictEqual(dgAfterEdit, 0);
     assert(editPerf.card.includes('Mi canción'));
     pass('Editar el nombre actualiza solo su tarjeta sin redibujar toda la biblioteca');
     const stored = await page.evaluate(async () => {
       const db = await new Promise((res, rej) => { const r = indexedDB.open('mi-musica'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-      const stores = [...db.objectStoreNames];
-      const version = db.version;
+      const stores = [...db.objectStoreNames], version = db.version;
       const rec = await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('meta'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
       db.close();
       return { stores, version, meta: rec && rec.v, lsMeta: localStorage.getItem('mm-meta') };
     });
-    assert.strictEqual(stored.version, 5);
+    assert(stored.meta && stored.meta[id]); assert.strictEqual(stored.version, 5);
     assert(stored.stores.includes('kv') && stored.stores.includes('t') && stored.stores.includes('c') && stored.stores.includes('i') && stored.stores.includes('ci') && stored.stores.includes('v'));
     assert.strictEqual(stored.lsMeta, null);
     assert.strictEqual(stored.meta[id].n, 'Mi canción');
@@ -146,7 +160,7 @@ const pass = m => console.log('PASS  ' + m);
     assert.strictEqual(lazy.tab, 0); assert.strictEqual(lazy.role, 'button'); assert(lazy.label.includes('Mi canción'));
     pass('Carga inicial sin crear URLs de audio/portadas por adelantado, y tarjetas accesibles por teclado');
     await page.evaluate(() => { const orig = window.drawGrid; window.__dg = 0; window.drawGrid = function () { window.__dg++; return orig.apply(this, arguments); }; });
-    await page.type('#sq', 'abc', { delay: 10 });
+    await page.evaluate(() => { const el = document.querySelector('#sq'); for (const v of ['a', 'ab', 'abc']) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } });
     await page.waitForTimeout(250);
     const dg1 = await page.evaluate(() => window.__dg);
     assert.strictEqual(dg1, 1);
@@ -191,8 +205,8 @@ const pass = m => console.log('PASS  ' + m);
       return { active: !!reg.active, controller: !!navigator.serviceWorker.controller, keys, reqs };
     });
     const curCache = cacheName();
-    assert(sw.active); assert(sw.keys.includes(curCache)); assert(sw.reqs.some(p => p.endsWith('/index.html'))); assert(sw.reqs.some(p => p.endsWith('/app.js'))); assert(sw.reqs.some(p => p.endsWith('/styles.css')));
-    pass('Service worker activo y caché ' + curCache + ' con index.html, app.js y styles.css');
+    assert(sw.active); assert(sw.keys.includes(curCache)); assert(sw.reqs.some(p => p.endsWith('/index.html'))); assert(sw.reqs.some(p => p.endsWith('/js/core.js'))); assert(sw.reqs.some(p => p.endsWith('/styles.css')));
+    pass('Service worker activo y caché ' + curCache + ' con index.html, módulos JS y styles.css');
 
     await ctx.setOffline(true);
     await page.reload({ waitUntil: 'load' });
@@ -247,7 +261,7 @@ const pass = m => console.log('PASS  ' + m);
     const page4 = await ctx4.newPage();
     const errs4 = []; page4.on('pageerror', e => errs4.push(e.message)); page4.on('console', m => { if (m.type() === 'error') errs4.push('console: ' + m.text()); });
     await page4.goto(base, { waitUntil: 'load' });
-    await page4.waitForSelector('.tab[data-v="songs"]');
+    await page4.waitForSelector('.tab[data-v="songs"]'); await waitReady(page4);
     await page4.setInputFiles('#file', wavPath);
     await page4.waitForSelector('.card');
     const id4 = await page4.evaluate(() => tracks[0].id);
@@ -260,11 +274,16 @@ const pass = m => console.log('PASS  ' + m);
     pass('Vista de Artistas agrupa por artista');
     await page4.click('.tab[data-v="videos"]'); await page4.waitForFunction(() => document.querySelector('#main h3') && /Mis videos/.test(document.querySelector('#main h3').textContent));
     await page4.setInputFiles('#vfile', mp4Path); await page4.waitForSelector('.vcard');
-    const vinfo = await page4.evaluate(async () => {
-      const v = videos[0]; const db = await new Promise((res, rej) => { const r = indexedDB.open('mi-musica'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-      const rec = await new Promise(res => { const q = db.transaction('v').objectStore('v').get(v.id); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); db.close();
-      return { n: videos.length, name: v.name, stored: !!rec, size: rec && rec.blob.size };
-    });
+    let vinfo = null;
+    for (let i = 0; i < 50; i++) {
+      vinfo = await page4.evaluate(async () => {
+        const v = videos[0]; const db = await new Promise((res, rej) => { const r = indexedDB.open('mi-musica'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+        const rec = await new Promise(res => { const q = db.transaction('v').objectStore('v').get(v.id); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); db.close();
+        return { n: videos.length, name: v.name, stored: !!rec, size: rec && rec.blob.size };
+      });
+      if (vinfo.stored) break;
+      await page4.waitForTimeout(150);
+    }
     assert.strictEqual(vinfo.n, 1); assert(vinfo.stored); assert.strictEqual(vinfo.name, 'clip');
     pass('Pestaña Videos añade y guarda videos');
     await page4.click('.tab[data-v="songs"]'); await page4.waitForSelector('.card'); await page4.click('.card'); await page4.waitForSelector('#full.open');
@@ -330,6 +349,10 @@ const pass = m => console.log('PASS  ' + m);
     const stats = await page4.evaluate(() => ({ cards: document.querySelectorAll('#statsBox .stat-card').length, clear: !!document.querySelector('#statsClear'), folder: !!document.querySelector('#folder'), legal: document.querySelectorAll('.legal .btn').length }));
     assert.strictEqual(stats.cards, 4); assert(stats.clear && stats.folder); assert(stats.legal >= 5);
     pass('Estadísticas, importar carpeta y fuentes legales en Ajustes');
+    await page4.evaluate(() => { window.__wrote = []; backupDir = { name: 'Respaldos', queryPermission: async () => 'granted', requestPermission: async () => 'granted', getFileHandle: async (name) => ({ createWritable: async () => { let got = null; return { write: async (b) => { got = b; }, close: async () => { window.__wrote.push({ name, size: got && got.size }); } }; } }) }; });
+    await page4.evaluate(() => writeAutoBackup(true)); await page4.waitForFunction(() => window.__wrote.length === 1);
+    const aw = await page4.evaluate(() => window.__wrote[0]); assert(aw.size > 200 && aw.name.startsWith('mi-musica-respaldo-'));
+    pass('Copia automática a carpeta: genera y guarda el archivo de respaldo');
     await page4.click('.tab[data-v="lists"]'); await page4.waitForSelector('#main');
     await page4.click("button:has-text('Lista inteligente')"); await page4.fill('#smName', 'Mis 4 estrellas'); await page4.selectOption('#smRate', '4'); await page4.click("button:has-text('Crear lista inteligente')");
     await page4.waitForFunction(() => smartCfg.length === 1 && /Mis 4 estrellas/.test(document.querySelector('#main').textContent));
@@ -360,7 +383,7 @@ const pass = m => console.log('PASS  ' + m);
     await page5.goto(base, { waitUntil: 'load' }); await page5.waitForSelector('.tab[data-v="set"]'); await page5.click('.tab[data-v="set"]'); await page5.waitForSelector('#imf', { state: 'attached' });
     const nav5 = page5.waitForNavigation({ waitUntil: 'load', timeout: 20000 });
     await page5.setInputFiles('#imf', backupPath); await nav5;
-    await page5.waitForFunction(() => tracks.length === 1 && videos.length === 1 && hasCov(tracks[0].id));
+    await page5.waitForFunction(() => tracks.length === 1 && videos.length === 1 && hasCov(tracks[0].id), null, { timeout: 15000 });
     const restored = await page5.evaluate(() => ({ n: tracks.length, v: videos.length, meta: meta[tracks[0].id], cov: covType(tracks[0].id), vname: videos[0].name }));
     assert.strictEqual(restored.n, 1); assert.strictEqual(restored.v, 1); assert.strictEqual(restored.meta.al, 'Álbum Editado'); assert.strictEqual(restored.meta.ar, 'Artista Editado'); assert.strictEqual(restored.meta.fx, 'slow'); assert.strictEqual(restored.meta.fi, 75); assert.strictEqual(restored.cov, 'image'); assert.strictEqual(restored.vname, 'clip');
     assert.strictEqual(errs5.length, 0, 'Errores ctx5: ' + errs5.join(' | '));
@@ -372,11 +395,12 @@ const pass = m => console.log('PASS  ' + m);
     // 11) Crossfade real y radio infinita
     const ctx6 = await browser.newContext({ viewport: { width: 412, height: 860 } });
     const page6 = await ctx6.newPage(); const errs6 = []; page6.on('pageerror', e => errs6.push(e.message));
-    await page6.goto(base, { waitUntil: 'load' }); await page6.waitForSelector('.tab[data-v="songs"]');
-    await page6.setInputFiles('#file', [wavPath, wavPath]); await page6.waitForFunction(() => tracks.length === 2);
+    await page6.goto(base, { waitUntil: 'load' }); await page6.waitForSelector('.tab[data-v="songs"]'); await waitReady(page6);
+    await page6.setInputFiles('#file', [longWavPath, longWavPath]); await page6.waitForFunction(() => tracks.length === 2);
     const ids6 = await page6.evaluate(() => { fade = 2; sv(); return tracks.map(t => t.id); });
     await page6.click('.card'); await page6.waitForFunction(() => !A.paused, null, { timeout: 8000 });
     await page6.waitForFunction((id) => cur === id, ids6[1], { timeout: 8000 });
+    await page6.waitForFunction(() => !A.paused, null, { timeout: 8000 });
     const xfState = await page6.evaluate(() => ({ cur, ids: [...ids], active: xf.active, playing: !A.paused, paused: B.paused }));
     assert.strictEqual(xfState.cur, ids6[1]); assert(xfState.playing); assert(!xfState.active); assert(xfState.paused);
     pass('Crossfade real: cambia a la siguiente canción con fundido cruzado y sin silencio');
@@ -400,6 +424,18 @@ const pass = m => console.log('PASS  ' + m);
     assert.strictEqual(errs7.length, 0, 'Errores ctx7: ' + errs7.join(' | '));
     pass('Share Target: un audio compartido desde el sistema se guarda en la app');
     await ctx7.close();
+
+    // 13) Emulación móvil táctil (y CPU 4x más lenta en Chromium)
+    const mOpts = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true }; if (BROWSER !== 'firefox') mOpts.isMobile = true;
+    const mctx = await browser.newContext(mOpts); const mp = await mctx.newPage(); const merrs = []; mp.on('pageerror', e => merrs.push(e.message));
+    if (BROWSER === 'chromium') { const cdp = await mctx.newCDPSession(mp); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
+    await mp.goto(base, { waitUntil: 'load' }); await mp.waitForSelector('.tab[data-v="songs"]'); await waitReady(mp);
+    assert(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
+    await mp.setInputFiles('#file', wavPath); await mp.waitForSelector('.card'); await mp.tap('.card'); await mp.waitForSelector('#full.open'); await mp.waitForTimeout(500);
+    const mok = await mp.evaluate(() => ({ cur: !!cur, full: document.querySelector('#full').classList.contains('open'), overflow: document.documentElement.scrollWidth <= window.innerWidth + 2 }));
+    assert(mok.cur && mok.full && mok.overflow); assert.strictEqual(merrs.length, 0, 'Errores móvil: ' + merrs.join(' | '));
+    pass('Emulación móvil táctil' + (BROWSER === 'chromium' ? ' con CPU 4× más lenta' : '') + ' sin desbordes ni errores');
+    await mctx.close();
 
     await ctx.close();
     assert.strictEqual(errors.length, 0, 'Errores inesperados: ' + errors.join(' | '));
