@@ -9,13 +9,17 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - Añadir tus audios (mp3, m4a, wav, ogg, flac…) arrastrándolos o desde el botón **+ Añadir**.
 - Reproductor a pantalla completa con disco, formas, anillos de progreso y fondo personalizado por canción.
 - Varias canciones en cola, aleatorio, repetir, favoritas, listas propias, listas inteligentes, vistas de **Álbumes** y **Artistas**, y pestaña de **Videos**.
-- Letras sincronizadas (`.lrc`), etiquetas con colores, búsqueda sin tildes y lectura de portada/título/artista/álbum en MP3, FLAC, M4A/MP4 y OGG/Opus.
-- Panel de efectos de audio rediseñado (slowed + reverb, sped up, phonk, 8D, bass boost…) con intensidad ajustable y accesos rápidos.
-- Ecualizador de 5 bandas, efectos visuales al ritmo con detección adaptativa de ritmo/BPM, rendimiento optimizado y modo de bajo rendimiento.
+- **Crossfade real** entre canciones (0/2/4/6 s) con doble reproductor y **radio infinita** al terminar la cola.
+- **Editar título, artista y álbum** directamente desde la app.
+- Letras `.lrc` o `.txt` (y letras incrustadas en archivos): panel con todas las líneas, clic para saltar, ajuste de retraso ±0.5 s y vista sincronizada.
+- **Compartir archivos con la app** desde el móvil (Share Target) y abrir audios/videos con Mi música (file handlers).
+- Panel de efectos de audio rediseñado (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto…) con intensidad ajustable y accesos rápidos.
+- Ecualizador de 5 bandas, más estilos de disco (holográfico, plasma, rejilla retro, metal, caramelo), nuevos efectos de pantalla (synthwave, nevada, destellos) y detección adaptativa de ritmo/BPM.
+- Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
 - Galería de looks, plantillas de estilo, tarjeta para compartir y envío directo entre dispositivos (WebRTC).
 - Copia de seguridad completa (incluye videos) con validación de archivos dañados y modo offline real.
-- Pantalla de bloqueo del móvil, atajos de teclado, atajos de la PWA, botón de instalar, temas, accesibilidad y modo de bajo rendimiento.
+- Diseño adaptado: interfaz de dos columnas en PC y controles compactos en móviles pequeños; pantalla de bloqueo, atajos de teclado, atajos PWA, botón de instalar, temas, accesibilidad y modo de bajo rendimiento.
 
 ## Cómo usarla
 
@@ -64,13 +68,14 @@ La app se publica con **GitHub Pages** desde la rama `main`. Al subir cambios a 
 - Sube siempre los archivos que hayas cambiado juntos (por ejemplo `app.js` y `styles.css` si tocaste ambos).
 - La primera vez que se actualiza el service worker, si tenías una versión antigua abierta puede verse la anterior: ciérrala y ábrela de nuevo.
 - Cuando la app detecta una versión nueva muestra el aviso «Nueva versión lista. Toca aquí para recargar».
-- Si cambias archivos cacheados, sube el número de `CACHE` en `sw.js` (por ejemplo `mi-musica-v22` → `mi-musica-v23`).
+- Si cambias archivos cacheados, sube el número de `CACHE` en `sw.js` (por ejemplo `mi-musica-v23` → `mi-musica-v24`).
 
 ## Límites conocidos
 
 - No es un servicio de streaming ni incluye música: solo reproduce tus propios archivos.
 - La lectura de etiquetas cubre MP3 (ID3v2), FLAC, M4A/MP4 y OGG/Opus; algunos archivos con etiquetas poco comunes pueden no mostrar todos los datos.
 - Los formatos de video reproducibles dependen del navegador (MP4/WebM suelen funcionar; MKV/MOV pueden fallar en algunos móviles).
-- El fundido entre canciones es por pista (no hay mezcla simultánea de dos canciones).
+- El crossfade solo se aplica cuando hay una siguiente canción en la cola (o radio infinita activa); con «Repetir una» o al final sin radio se comporta como reproducción normal.
+- Share Target y abrir archivos con la app dependen del navegador/sistema (funciona especialmente bien en Chrome/Android instalado como PWA).
 - El envío entre dispositivos depende de que la red permita la conexión P2P; suele funcionar mejor en la misma Wi-Fi.
 - Con bibliotecas muy grandes (varios GB) el navegador puede pedir más espacio o ir más lento en celulares modestos; el **Modo simple** ayuda.

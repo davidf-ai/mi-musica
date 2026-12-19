@@ -12,6 +12,15 @@
   "lang": "es",
   "dir": "ltr",
   "categories": ["music", "entertainment"],
+  "file_handlers": [
+    {"action": "./index.html", "accept": {"audio/mpeg": [".mp3"], "audio/mp4": [".m4a"], "audio/flac": [".flac"], "audio/ogg": [".ogg", ".opus"], "audio/wav": [".wav"], "video/mp4": [".mp4"], "video/webm": [".webm"], "video/quicktime": [".mov"]}}
+  ],
+  "share_target": {
+    "action": "./share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {"files": [{"name": "files", "accept": ["audio/*", "video/*"]}]}
+  },
   "shortcuts": [
     {"name": "Favoritas", "short_name": "Favoritas", "url": "./index.html?tab=favs", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
     {"name": "Álbumes", "short_name": "Álbumes", "url": "./index.html?tab=albums", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},

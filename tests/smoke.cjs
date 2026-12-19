@@ -57,7 +57,7 @@ const pass = m => console.log('PASS  ' + m);
   copySite(); makeWav();
   const { server, port } = await startServer();
   const base = `http://127.0.0.1:${port}/`;
-  const launchOpts = { headless: true }; if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
+  const launchOpts = { headless: true, args: ['--autoplay-policy=no-user-gesture-required'] }; if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
   const browser = await chromium.launch(launchOpts);
   const errors = [];
   try {
@@ -186,7 +186,7 @@ const pass = m => console.log('PASS  ' + m);
     const sw = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
       const keys = await caches.keys();
-      const c = await caches.open(keys[0]);
+      const c = await caches.open(keys.find(k => k.startsWith('mi-musica-')) || keys[0]);
       const reqs = (await c.keys()).map(r => new URL(r.url).pathname);
       return { active: !!reg.active, controller: !!navigator.serviceWorker.controller, keys, reqs };
     });
@@ -270,7 +270,9 @@ const pass = m => console.log('PASS  ' + m);
     await page4.click('.tab[data-v="songs"]'); await page4.waitForSelector('.card'); await page4.click('.card'); await page4.waitForSelector('#full.open');
     await page4.click('#qfxBtn'); await page4.waitForSelector('#cust.open');
     const ui = await page4.evaluate(() => ({ cards: document.querySelectorAll('#fxGrid .fx-card').length, tab: document.querySelector('#stabs button.on') && document.querySelector('#stabs button.on').textContent, qfxHidden: document.querySelector('#qfx').hidden }));
-    assert(ui.cards >= 14); assert.strictEqual(ui.tab, 'Audio'); assert.strictEqual(ui.qfxHidden, true);
+    assert(ui.cards >= 16); assert.strictEqual(ui.tab, 'Audio'); assert.strictEqual(ui.qfxHidden, true);
+    const moreUi = await page4.evaluate(() => ({ styles: document.querySelectorAll('#cs option').length, screens: document.querySelectorAll('#z2 option').length, looks: document.querySelectorAll('#lkg .lkb').length }));
+    assert(moreUi.styles >= 14); assert(moreUi.screens >= 16); assert(moreUi.looks >= 12);
     await page4.click('.fx-card[data-fx="slow"]'); await page4.waitForTimeout(100);
     const fx = await page4.evaluate((id) => ({ fx: meta[id].fx, lbl: document.querySelector('#qfxLbl').textContent, now: document.querySelector('#fxNow').textContent, out: document.querySelector('#cfiOut').textContent }), id4);
     assert.strictEqual(fx.fx, 'slow'); assert.strictEqual(fx.lbl, 'Slowed + reverb'); assert.strictEqual(fx.now, 'Slowed + reverb'); assert.strictEqual(fx.out, '100%');
@@ -279,6 +281,24 @@ const pass = m => console.log('PASS  ' + m);
     const fi = await page4.evaluate((id) => ({ fi: meta[id].fi, out: document.querySelector('#cfiOut').textContent }), id4);
     assert.strictEqual(fi.fi, 75); assert.strictEqual(fi.out, '75%');
     pass('Intensidad del efecto muestra su porcentaje');
+    await page4.click("#stabs button:has-text('Disco')");
+    await page4.evaluate(() => { const ar = document.querySelector('#car'), al = document.querySelector('#cal'); ar.value = 'Artista Editado'; ar.dispatchEvent(new Event('input', { bubbles: true })); al.value = 'Álbum Editado'; al.dispatchEvent(new Event('input', { bubbles: true })); });
+    const metaEdit = await page4.evaluate((id) => ({ ar: meta[id].ar, al: meta[id].al, card: document.querySelector('.card .cn') && document.querySelector('.card .cn').textContent }), id4);
+    assert.strictEqual(metaEdit.ar, 'Artista Editado'); assert.strictEqual(metaEdit.al, 'Álbum Editado'); assert(metaEdit.card.includes('Artista Editado'));
+    pass('Edición de artista y álbum desde la app');
+    const lrcPath = path.join(tmp, 'letra.lrc'); fs.writeFileSync(lrcPath, '[00:00.00]Hola\n[00:00.50]Mundo\n');
+    await page4.setInputFiles('#lfile', lrcPath); await page4.waitForFunction(() => ly.length === 2);
+    await page4.evaluate(() => openLyrics()); await page4.waitForSelector('#lyrSheet.open .lrow');
+    const lyCount = await page4.$$eval('#lyrList .lrow', b => b.length); assert.strictEqual(lyCount, 2);
+    await page4.click('#lyrList .lrow:nth-child(2)'); await page4.waitForTimeout(100);
+    const lyTime = await page4.evaluate(() => A.currentTime); assert(lyTime >= 0.45);
+    await page4.click('#lyrClose'); await page4.click('#fmore'); await page4.waitForSelector('#cust.open'); await page4.click("#stabs button:has-text('Audio')"); await page4.click('#lyoUp');
+    const lyo = await page4.evaluate((id) => ({ off: meta[id].lyo, txt: document.querySelector('#lyoVal').textContent }), id4);
+    assert.strictEqual(lyo.off, 0.5); assert.strictEqual(lyo.txt, '+0.5s');
+    pass('Letras: panel con líneas, clic para saltar y ajuste de retraso');
+    const plMarkup = await page4.evaluate((id) => { const m = meta[id]; m.pl = 'cassette'; buildPl2(by[id], m); const cas = document.querySelectorAll('#pl2 .cas .cwin .rl').length; m.pl = 'spk'; buildPl2(by[id], m); const spk = document.querySelectorAll('#pl2 .bx .wf').length; m.pl = ''; buildPl2(by[id], m); return { cas, spk }; }, id4);
+    assert.strictEqual(plMarkup.cas, 2); assert.strictEqual(plMarkup.spk, 2);
+    pass('Reproductores rediseñados (cassette y parlantes) se construyen correctamente');
     await page4.setInputFiles('#cfile', path.join(repo, 'icon-192.png')); await page4.waitForTimeout(400);
     const covState = await page4.evaluate((id) => {
       const tip = covType(id), has = hasCov(id), m = meta[id]; m.cx = 10; m.cy = -5; m.cz = 1.2; coverFx(m);
@@ -296,13 +316,13 @@ const pass = m => console.log('PASS  ' + m);
     const tags = await page4.evaluate(async () => {
       function le32(n) { return [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255]; }
       const str = s => [...new TextEncoder().encode(s)];
-      const comments = ['TITLE=Hola FLAC', 'ARTIST=Artista F', 'ALBUM=Album F']; let vc = [...le32(0), ...le32(comments.length)];
+      const comments = ['TITLE=Hola FLAC', 'ARTIST=Artista F', 'ALBUM=Album F', 'LYRICS=Letra incrustada']; let vc = [...le32(0), ...le32(comments.length)];
       for (const c of comments) { const b = str(c); vc.push(...le32(b.length), ...b); }
       const len = vc.length, bytes = new Uint8Array([102, 76, 97, 67, 0x84, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...vc]);
       return await readTags(new File([bytes], 'x.flac', { type: 'audio/flac' }));
     });
-    assert.strictEqual(tags.title, 'Hola FLAC'); assert.strictEqual(tags.artist, 'Artista F'); assert.strictEqual(tags.album, 'Album F');
-    pass('Lector de etiquetas FLAC (título, artista, álbum)');
+    assert.strictEqual(tags.title, 'Hola FLAC'); assert.strictEqual(tags.artist, 'Artista F'); assert.strictEqual(tags.album, 'Album F'); assert.strictEqual(tags.lyrics, 'Letra incrustada');
+    pass('Lector de etiquetas FLAC (título, artista, álbum y letra)');
     await page4.click('.tab[data-v="set"]'); await page4.waitForSelector('#bk');
     await page4.evaluate(() => importAll(new File(['no-es-copia'], 'malo.mmbk')));
     await page4.waitForFunction(() => /copia válida/.test(document.querySelector('#bk').textContent));
@@ -316,12 +336,44 @@ const pass = m => console.log('PASS  ' + m);
     await page5.setInputFiles('#imf', backupPath); await nav5;
     await page5.waitForFunction(() => tracks.length === 1 && videos.length === 1 && hasCov(tracks[0].id));
     const restored = await page5.evaluate(() => ({ n: tracks.length, v: videos.length, meta: meta[tracks[0].id], cov: covType(tracks[0].id), vname: videos[0].name }));
-    assert.strictEqual(restored.n, 1); assert.strictEqual(restored.v, 1); assert.strictEqual(restored.meta.al, 'Álbum Test'); assert.strictEqual(restored.meta.fx, 'slow'); assert.strictEqual(restored.meta.fi, 75); assert.strictEqual(restored.cov, 'image'); assert.strictEqual(restored.vname, 'clip');
+    assert.strictEqual(restored.n, 1); assert.strictEqual(restored.v, 1); assert.strictEqual(restored.meta.al, 'Álbum Editado'); assert.strictEqual(restored.meta.ar, 'Artista Editado'); assert.strictEqual(restored.meta.fx, 'slow'); assert.strictEqual(restored.meta.fi, 75); assert.strictEqual(restored.cov, 'image'); assert.strictEqual(restored.vname, 'clip');
     assert.strictEqual(errs5.length, 0, 'Errores ctx5: ' + errs5.join(' | '));
     pass('Exportar e importar copia conserva canción, portada, video y personalización');
     await ctx5.close();
     assert.strictEqual(errs4.length, 0, 'Errores ctx4: ' + errs4.join(' | '));
     await ctx4.close();
+
+    // 11) Crossfade real y radio infinita
+    const ctx6 = await browser.newContext({ viewport: { width: 412, height: 860 } });
+    const page6 = await ctx6.newPage(); const errs6 = []; page6.on('pageerror', e => errs6.push(e.message));
+    await page6.goto(base, { waitUntil: 'load' }); await page6.waitForSelector('.tab[data-v="songs"]');
+    await page6.setInputFiles('#file', [wavPath, wavPath]); await page6.waitForFunction(() => tracks.length === 2);
+    const ids6 = await page6.evaluate(() => { fade = 2; sv(); return tracks.map(t => t.id); });
+    await page6.click('.card'); await page6.waitForFunction(() => !A.paused, null, { timeout: 8000 });
+    await page6.waitForFunction((id) => cur === id, ids6[1], { timeout: 8000 });
+    const xfState = await page6.evaluate(() => ({ cur, ids: [...ids], active: xf.active, playing: !A.paused, paused: B.paused }));
+    assert.strictEqual(xfState.cur, ids6[1]); assert(xfState.playing); assert(!xfState.active); assert(xfState.paused);
+    pass('Crossfade real: cambia a la siguiente canción con fundido cruzado y sin silencio');
+    const radio = await page6.evaluate(() => { radioMode = true; return { r: radioPick(tracks[0].id), other: tracks[1].id }; });
+    assert.strictEqual(radio.r, radio.other);
+    pass('Radio infinita elige canciones parecidas de la biblioteca');
+    assert.strictEqual(errs6.length, 0, 'Errores ctx6: ' + errs6.join(' | '));
+    await ctx6.close();
+
+    // 12) Share Target (archivo compartido a la app)
+    const ctx7 = await browser.newContext(); const page7 = await ctx7.newPage(); const errs7 = []; page7.on('pageerror', e => errs7.push(e.message));
+    await page7.goto(base, { waitUntil: 'load' }); await page7.waitForSelector('.tab[data-v="songs"]');
+    await page7.waitForFunction(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
+    await page7.reload({ waitUntil: 'load' }); await page7.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const post = await page7.evaluate(async () => { const fd = new FormData(); fd.append('files', new File([new Uint8Array([1, 2, 3, 4, 5])], 'compartido.wav', { type: 'audio/wav' })); const r = await fetch('./share-target', { method: 'POST', body: fd }); return { ok: r.ok, status: r.status }; });
+    assert(post.ok);
+    await page7.goto(base + 'index.html?shared=1', { waitUntil: 'load' });
+    await page7.waitForFunction(() => tracks.length === 1, null, { timeout: 10000 });
+    const shared = await page7.evaluate(() => ({ n: tracks.length, name: tracks[0] && tracks[0].name }));
+    assert.strictEqual(shared.n, 1); assert.strictEqual(shared.name, 'compartido');
+    assert.strictEqual(errs7.length, 0, 'Errores ctx7: ' + errs7.join(' | '));
+    pass('Share Target: un audio compartido desde el sistema se guarda en la app');
+    await ctx7.close();
 
     await ctx.close();
     assert.strictEqual(errors.length, 0, 'Errores inesperados: ' + errors.join(' | '));
