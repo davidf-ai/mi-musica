@@ -33,7 +33,7 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
 - Galería de looks, plantillas de estilo, tarjeta para compartir y envío directo entre dispositivos (WebRTC).
-- Copia de seguridad completa (incluye videos) con validación de archivos dañados, **importación selectiva** (al importar una copia eliges qué canciones añadir, agrupadas por álbum o artista, además de canciones sueltas, videos y listas), **copia automática a una carpeta elegida cada 7 días** (Chrome/Edge/Android compatibles) y modo offline real.
+- Copia de seguridad completa (incluye videos) con validación de archivos dañados e **importación fácil por modos**: al importar una copia eliges **Todo** (canciones + estilos), **Canciones** (solo audio, sin colores ni efectos) o **Estilos** (solo personalización sobre canciones que ya tengas), marcas canciones una a una o álbumes enteros, filtras con el buscador, agrupas por álbum o artista y eliges videos, listas y extras. Incluye **copia automática a una carpeta elegida cada 7 días** (Chrome/Edge/Android compatibles) y modo offline real.
 - Código modular en `js/` y pruebas automáticas en Chromium y Firefox (incluye emulación móvil táctil con CPU 4× más lenta).
 - Diseño adaptado: interfaz de dos columnas en PC y controles compactos en móviles pequeños; pantalla de bloqueo, atajos de teclado, atajos PWA, botón de instalar, temas, accesibilidad y modo de bajo rendimiento.
 
@@ -98,7 +98,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), géneros, efectos visuales y reproductor reorganizado, pestaña Acerca de, título degradado, copiar colores, sincronía de videos, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (48 comprobaciones por navegador).
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva por modos y buscador), géneros, efectos visuales y reproductor reorganizado, pestaña Acerca de, título degradado, copiar colores, sincronía de videos, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (49 comprobaciones por navegador).
 
 ## Publicar cambios
 

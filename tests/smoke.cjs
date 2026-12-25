@@ -699,6 +699,53 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     pass('Copiar colores: guarda solo la paleta (3 colores) y al pegarla cambia el título y los efectos sin tocar forma ni ajustes');
     await ctx11.close();
 
+    // 15c) Importación más fácil: modos (canciones / estilos) y buscador
+    const wv12 = makeWavBuf(8);
+    const src12 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const ps12 = await src12.newPage(); const errs12 = []; ps12.on('pageerror', e => errs12.push(e.message));
+    await ps12.goto(base, { waitUntil: 'load' }); await ps12.waitForSelector('.tab[data-v="songs"]'); await waitReady(ps12);
+    await ps12.setInputFiles('#file', ['alfa.wav', 'beta.wav'].map(n => ({ name: n, mimeType: 'audio/wav', buffer: wv12 })));
+    await ps12.waitForFunction(() => tracks.length === 2);
+    await ps12.evaluate(() => { const [a, b] = tracks.map(t => t.id); meta[a] = { n: 'Alfa copia', ar: 'Grupo Uno', al: 'Álbum Uno', k: ['#ff3366', '#22d3ee', '#facc15'], s: 'neon', z: 'bars', z2: 'stars', fx: 'slow' }; meta[b] = { n: 'Beta copia', ar: 'Grupo Dos', al: 'Álbum Dos', k: ['#111111', '#222222', '#333333'], s: 'rings', z: 'mirror' }; lists['Mix'] = [a, b]; sv(); saveMetaNow(); });
+    const [dl12] = await Promise.all([ps12.waitForEvent('download'), ps12.evaluate(() => exportAll())]);
+    const bk12 = path.join(tmp, 'modos.mmbk'); await dl12.saveAs(bk12); await src12.close();
+    const tgt12 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const pt12 = await tgt12.newPage(); pt12.on('pageerror', e => errs12.push(e.message)); pt12.on('console', m => { if (m.type() === 'error') errs12.push('console: ' + m.text()); });
+    await pt12.goto(base, { waitUntil: 'load' }); await pt12.waitForSelector('.tab[data-v="songs"]'); await waitReady(pt12);
+    await pt12.setInputFiles('#file', { name: 'alfa.wav', mimeType: 'audio/wav', buffer: wv12 }); await pt12.waitForFunction(() => tracks.length === 1);
+    await pt12.evaluate(() => { const t = tracks[0]; meta[t.id] = { n: 'Alfa mía', k: ['#000000', '#444444', '#888888'], s: 'vinyl', z: 'wave' }; sv(); saveMetaNow(); });
+    await pt12.waitForTimeout(300);
+    const openImp12 = async () => { await pt12.click('.tab[data-v="set"]'); await pt12.waitForSelector('#imf', { state: 'attached' }); await pt12.setInputFiles('#imf', bk12); await pt12.waitForSelector('#impBack:not([hidden])'); await pt12.waitForTimeout(150); };
+    await openImp12();
+    const d12 = await pt12.evaluate(() => ({ modes: [...document.querySelectorAll('.imp-mode')].map(b => b.dataset.mode), on: document.querySelector('.imp-mode.on').dataset.mode, hasQ: !!document.querySelector('#impQ'), hint: document.querySelector('#impModeHint').textContent, groups: document.querySelectorAll('#impTracks .imp-g').length }));
+    assert.deepStrictEqual(d12.modes, ['todo', 'songs', 'styles']); assert.strictEqual(d12.on, 'todo'); assert(d12.hasQ); assert(/Si ya tienes una canción/.test(d12.hint)); assert.strictEqual(d12.groups, 2);
+    await pt12.fill('#impQ', 'beta'); await pt12.waitForTimeout(120);
+    const srch = await pt12.evaluate(() => ({ groups: [...document.querySelectorAll('#impTracks .imp-gn')].map(e => e.textContent), rows: [...document.querySelectorAll('#impTracks .imp-t')].map(e => e.textContent) }));
+    assert.deepStrictEqual(srch.groups, ['Álbum Dos']); assert.deepStrictEqual(srch.rows, ['Beta copia']);
+    await pt12.fill('#impQ', ''); await pt12.waitForTimeout(120);
+    assert.strictEqual(await pt12.evaluate(() => document.querySelectorAll('#impTracks .imp-g').length), 2);
+    await pt12.click('.imp-mode[data-mode="styles"]'); await pt12.waitForTimeout(200);
+    const st12 = await pt12.evaluate(() => ({ on: document.querySelector('.imp-mode.on').dataset.mode, groups: [...document.querySelectorAll('#impTracks .imp-gn')].map(e => e.textContent), rows: [...document.querySelectorAll('#impTracks .imp-t')].map(e => e.textContent), newHidden: document.querySelector('[data-imp="new"]').hidden, extras: !!document.querySelector('#impExtras'), videos: !!document.querySelector('#impList input[data-v]'), sum: document.querySelector('#impSum').textContent, listSub: document.querySelector('[data-lc="Mix"]').textContent }));
+    assert.strictEqual(st12.on, 'styles'); assert.deepStrictEqual(st12.groups, ['Álbum Uno']); assert.deepStrictEqual(st12.rows, ['Alfa copia']); assert.strictEqual(st12.newHidden, true); assert(st12.extras); assert.strictEqual(st12.videos, false);
+    assert.strictEqual(st12.sum, '1 estilo, 1 lista'); assert(/^1 de 2 canciones/.test(st12.listSub));
+    const nav12a = pt12.waitForNavigation({ waitUntil: 'load', timeout: 20000 });
+    await pt12.click('#impOk'); await nav12a;
+    await pt12.waitForFunction(() => tracks.length === 1, null, { timeout: 15000 });
+    const afterStyles = await pt12.evaluate(() => { const t = tracks[0], m = meta[t.id] || {}; return { n: tracks.length, mn: m.n, k: m.k, s: m.s, z: m.z, z2: m.z2, fx: m.fx, mix: (lists['Mix'] || []).length }; });
+    assert.strictEqual(afterStyles.n, 1); assert.strictEqual(afterStyles.mn, 'Alfa copia'); assert.deepStrictEqual(afterStyles.k, ['#ff3366', '#22d3ee', '#facc15']); assert.strictEqual(afterStyles.s, 'neon'); assert.strictEqual(afterStyles.z, 'bars'); assert.strictEqual(afterStyles.z2, 'stars'); assert.strictEqual(afterStyles.fx, 'slow'); assert.strictEqual(afterStyles.mix, 1);
+    await openImp12();
+    await pt12.click('.imp-mode[data-mode="songs"]'); await pt12.waitForTimeout(200);
+    const sg12 = await pt12.evaluate(() => ({ on: document.querySelector('.imp-mode.on').dataset.mode, groups: [...document.querySelectorAll('#impTracks .imp-gn')].map(e => e.textContent), rows: [...document.querySelectorAll('#impTracks .imp-t')].map(e => e.textContent), extras: !!document.querySelector('#impExtras'), sum: document.querySelector('#impSum').textContent, hint: document.querySelector('#impModeHint').textContent }));
+    assert.strictEqual(sg12.on, 'songs'); assert.deepStrictEqual(sg12.groups, ['Álbum Dos']); assert.deepStrictEqual(sg12.rows, ['Beta copia']); assert.strictEqual(sg12.extras, false); assert.strictEqual(sg12.sum, '1 canción (solo audio), 1 lista'); assert(/Solo se añaden los archivos de audio/.test(sg12.hint));
+    const nav12b = pt12.waitForNavigation({ waitUntil: 'load', timeout: 20000 });
+    await pt12.click('#impOk'); await nav12b;
+    await pt12.waitForFunction(() => tracks.length === 2, null, { timeout: 15000 });
+    const afterSongs = await pt12.evaluate(() => { const t = tracks.find(x => x.name === 'beta'); if (!t) return { found: false, names: tracks.map(x => x.name) }; const m = meta[t.id] || {}; return { found: true, mn: m.n || '', k: m.k || null, z: m.z || '', s: m.s || '', n: tracks.length, mix: (lists['Mix'] || []).length }; });
+    assert(afterSongs.found, 'No se añadió la canción beta: ' + JSON.stringify(afterSongs)); assert.strictEqual(afterSongs.mn, ''); assert.strictEqual(afterSongs.k, null); assert.strictEqual(afterSongs.z, ''); assert.strictEqual(afterSongs.s, ''); assert.strictEqual(afterSongs.n, 2); assert.strictEqual(afterSongs.mix, 2);
+    assert.strictEqual(errs12.length, 0, 'Errores modos importación: ' + errs12.join(' | '));
+    pass('Importación por modos: solo estilos copia la personalización sin añadir música; solo canciones añade audio sin estilos; buscador y selección por álbum funcionan');
+    await tgt12.close();
+
     // 16) Pestaña Acerca de: créditos, propósito y ayuda
     const mctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     const pa = await mctx2.newPage(); const errsa = []; pa.on('pageerror', e => errsa.push(e.message)); pa.on('console', m => { if (m.type() === 'error') errsa.push('console: ' + m.text()); });
@@ -707,9 +754,10 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     assert.strictEqual(about.view, 'about'); assert.strictEqual(about.tabs, 8); assert.strictEqual(about.tabOn, 'about');
     assert(/Creado por David/.test(about.hero) && /POR DFCC/.test(about.hero)); assert(about.faqs >= 16); assert(about.hasSettings && about.hasSongs);
     assert(about.gh.includes('github.com/davidf-ai/mi-musica')); assert(about.overflow); assert.strictEqual(about.author, 'David'); assert.strictEqual(about.comm, 'DFCC');
-    assert(/Versión v33/.test(about.fine)); assert(about.icons >= 5);
+    assert(/Versión v34/.test(about.fine)); assert(about.icons >= 5);
     const helpTxt = await pa.textContent('#main');
     assert(/Videos que se traban/.test(helpTxt) && /Copiar colores/.test(helpTxt), 'La ayuda no menciona videos o copiar colores');
+    assert(/Estilos \(solo personalización/.test(helpTxt) && /buscador/.test(helpTxt), 'La ayuda no explica los modos de importación');
     await pa.locator('.ab-faq summary').first().click();
     assert(await pa.locator('.ab-faq').first().evaluate(d => d.open));
     assert(/Añadir música y videos/.test(await pa.textContent('.ab-faq')));

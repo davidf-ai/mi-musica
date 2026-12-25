@@ -134,31 +134,58 @@ function buildImportState(p){
   });
   const trIds=new Set(tr.map(x=>x.id)),ls=[];
   for(const nme in(ip.lists||{})){const ids=(ip.lists[nme]||[]).filter(i=>trIds.has(i));if(ids.length)ls.push({name:nme,ids})}
-  return {...p,pol,tr,vd,ls,selT:new Set(tr.map(x=>x.idx)),selV:new Set(vd.map(x=>x.idx)),selL:new Set(ls.map(x=>x.name)),extras:true,groupBy:'album',openAll:tr.length<=80,busy:false};
+  return {...p,pol,tr,vd,ls,mode:'todo',q:'',selT:new Set(tr.map(x=>x.idx)),selV:new Set(vd.map(x=>x.idx)),selL:new Set(ls.map(x=>x.name)),extras:true,groupBy:'album',openAll:tr.length<=80,busy:false};
 }
 const impExLabel=pol=>pol==='copy'?'Ya la tienes · usar copia':pol==='both'?'Ya la tienes · duplicar':'Ya la tienes';
-function impSelIds(st){const s=new Set;st.tr.forEach(x=>{if(st.selT.has(x.idx))s.add(x.id)});return s}
-function impGroups(st){const key=x=>st.groupBy==='album'?(x.al.trim()||'Sin álbum'):st.groupBy==='artist'?(x.ar.trim()||'Sin artista'):'';const mp=new Map;for(const x of st.tr){const k=key(x);if(!mp.has(k))mp.set(k,[]);mp.get(k).push(x)}return st.groupBy==='none'?[['',st.tr]]:[...mp.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es'))}
-function impTracksHtml(st){const open=st.openAll?' open':'';return impGroups(st).map(([g,arr])=>
-  '<details class="imp-g"'+open+'><summary><input type="checkbox" data-all="1" aria-label="Marcar todo el grupo"><span class="imp-gn">'+esc(g||'Todas las canciones')+'</span><span class="imp-gc">'+arr.length+'</span></summary><div class="imp-gb">'+
-  arr.map(x=>'<label class="imp-row"><input type="checkbox" data-t="'+x.idx+'"'+(st.selT.has(x.idx)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(x.name)+'</span><span class="imp-s">'+esc([x.ar,impSize(x.size)].filter(Boolean).join(' · '))+(x.fav?'<span class="imp-b fav">Favorita</span>':'')+(x.cover?'<span class="imp-b">Portada</span>':'')+(x.exists?'<span class="imp-b ex">'+impExLabel(st.pol)+'</span>':'')+'</span></span></label>').join('')+'</div></details>').join('')}
+const impEligible=(st,x)=>st.mode==='styles'?x.exists:st.mode==='songs'?(!x.exists||st.pol==='both'):true;
+const impEligibleV=(st,x)=>st.mode!=='styles'&&!x.exists;
+const impModeText={
+  todo:st=>'Se añaden las canciones marcadas y se copian sus colores, efectos, portada y letras. Si ya tienes una canción: '+(st.pol==='copy'?'se usa la de la copia.':st.pol==='both'?'se añade otra copia.':'se conserva la tuya.')+' (se cambia en Ajustes → «Si ya existe»).',
+  songs:()=>'Solo se añaden los archivos de audio de las canciones marcadas, sin colores, efectos, portadas ni letras. Se muestran las que puedes añadir.',
+  styles:()=>'Solo se copian colores, efectos, portada y letras de la copia sobre canciones que ya tienes. No se añade música nueva.'
+};
+function impSelIds(st){const s=new Set;st.tr.forEach(x=>{if(st.selT.has(x.idx)&&impEligible(st,x))s.add(x.id)});return s}
+function impSelV(st){const s=new Set;if(st.mode==='styles')return s;st.vd.forEach(x=>{if(st.selV.has(x.idx)&&impEligibleV(st,x))s.add(x.idx)});return s}
+function impFilterTracks(st){const q=st.q?nk(st.q):'';return st.tr.filter(x=>impEligible(st,x)&&(!q||nk(x.name+' '+x.ar+' '+x.al).includes(q)))}
+function impGroups(st){
+  const arr=impFilterTracks(st),key=x=>st.groupBy==='album'?(x.al.trim()||'Sin álbum'):st.groupBy==='artist'?(x.ar.trim()||'Sin artista'):'';
+  const mp=new Map;for(const x of arr){const k=key(x);if(!mp.has(k))mp.set(k,[]);mp.get(k).push(x)}
+  return st.groupBy==='none'?[['',arr]]:[...mp.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es'));
+}
+function impTracksHtml(st){
+  const open=st.openAll?' open':'',gs=impGroups(st),vis=gs.reduce((n,g)=>n+g[1].length,0);
+  if(!vis){
+    if(st.q)return '<p class="imp-none">Sin resultados para «'+esc(st.q)+'».</p>';
+    if(st.mode==='styles')return '<p class="imp-none">No hay canciones de esta copia que ya tengas en tu biblioteca. Para copiar solo estilos, primero añade esas canciones o elige «Todo» para importarlas con su estilo.</p>';
+    if(st.mode==='songs')return '<p class="imp-none">Todas las canciones de esta copia ya están en tu biblioteca.</p>';
+    return '<p class="imp-none">Esta copia no trae canciones.</p>';
+  }
+  return gs.map(([g,arr])=>
+    '<details class="imp-g"'+open+'><summary><input type="checkbox" data-all="1" aria-label="Marcar todo el grupo"><span class="imp-gn">'+esc(g||'Todas las canciones')+'</span><span class="imp-gc">'+arr.length+'</span></summary><div class="imp-gb">'+
+    arr.map(x=>'<label class="imp-row"><input type="checkbox" data-t="'+x.idx+'"'+(st.selT.has(x.idx)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(x.name)+'</span><span class="imp-s">'+esc([x.ar,impSize(x.size)].filter(Boolean).join(' · '))+(x.fav?'<span class="imp-b fav">Favorita</span>':'')+(x.cover?'<span class="imp-b">Portada</span>':'')+(x.exists&&st.mode!=='songs'?'<span class="imp-b ex">'+impExLabel(st.pol)+'</span>':'')+(st.mode==='songs'&&x.exists?'<span class="imp-b ex">Se añadirá otra copia</span>':'')+'</span></span></label>').join('')+'</div></details>').join('');
+}
 function renderImportBody(st){
-  const polTxt=st.pol==='copy'?'Si ya tienes una canción, se usará la de la copia.':st.pol==='both'?'Si ya tienes una canción, se añadirá otra copia.':'Si ya tienes una canción, se conserva la tuya.';
-  let s='<p class="imp-note">Marca lo que quieres añadir de esta copia. '+polTxt+' Puedes cambiar lo que pasa con las repetidas en Ajustes → «Si ya existe».</p><div class="imp-tools"><label>Agrupar por <select class="imp-sel" id="impGroup"><option value="album">Álbum</option><option value="artist">Artista</option><option value="none">Sin agrupar</option></select></label><span class="imp-btns"><button class="btn" type="button" data-imp="all">Todo</button><button class="btn" type="button" data-imp="none">Nada</button><button class="btn" type="button" data-imp="new">Solo nuevas</button></span></div><div id="impList">';
+  const modes=[['todo','Todo','Canciones + estilos'],['songs','Canciones','Solo audio, sin estilos'],['styles','Estilos','Solo en canciones que ya tienes']];
+  const hint=(impModeText[st.mode]||impModeText.todo)(st);
+  let s='<p class="imp-note">Elige qué quieres traer de esta copia y marca las canciones o álbumes. Solo se importa lo que marques.</p><div class="imp-modes" role="radiogroup" aria-label="Qué quieres importar">'+
+    modes.map(([k,t,d])=>'<button type="button" class="imp-mode'+(st.mode===k?' on':'')+'" data-mode="'+k+'" role="radio" aria-checked="'+(st.mode===k?'true':'false')+'"><b>'+t+'</b><span>'+d+'</span></button>').join('')+'</div><p class="imp-modehint" id="impModeHint">'+hint+'</p>'+
+    '<div class="imp-tools"><label>Agrupar por <select class="imp-sel" id="impGroup"><option value="album">Álbum</option><option value="artist">Artista</option><option value="none">Sin agrupar</option></select></label><span class="imp-btns"><button class="btn" type="button" data-imp="all">Todo</button><button class="btn" type="button" data-imp="none">Nada</button><button class="btn" type="button" data-imp="new"'+(st.mode==='styles'?' hidden':'')+'>Solo nuevas</button></span></div>'+
+    '<div class="imp-search"><input class="in imp-q" id="impQ" type="search" placeholder="Buscar canción, artista o álbum" aria-label="Buscar en la copia" value="'+esc(st.q||'')+'"></div><div id="impList">';
   if(st.tr.length)s+='<div class="imp-sec"><div class="imp-sh"><b>Canciones <span class="imp-cnt" id="impTCnt"></span></b><button class="imp-link" type="button" id="impToggleG">'+(st.openAll?'Cerrar todo':'Abrir todo')+'</button></div><div id="impTracks">'+impTracksHtml(st)+'</div></div>';
-  if(st.vd.length)s+='<div class="imp-sec"><div class="imp-sh"><b>Videos <span class="imp-cnt" id="impVCnt"></span></b></div><div class="imp-box">'+st.vd.map(x=>'<label class="imp-row"><input type="checkbox" data-v="'+x.idx+'"'+(st.selV.has(x.idx)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(x.name)+'</span><span class="imp-s">'+esc(impSize(x.size))+(x.exists?'<span class="imp-b ex">'+impExLabel(st.pol)+'</span>':'')+'</span></span></label>').join('')+'</div></div>';
+  const vd=st.mode==='styles'?[]:st.vd.filter(x=>impEligibleV(st,x));
+  if(vd.length)s+='<div class="imp-sec"><div class="imp-sh"><b>Videos <span class="imp-cnt" id="impVCnt"></span></b></div><div class="imp-box">'+vd.map(x=>'<label class="imp-row"><input type="checkbox" data-v="'+x.idx+'"'+(st.selV.has(x.idx)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(x.name)+'</span><span class="imp-s">'+esc(impSize(x.size))+'</span></span></label>').join('')+'</div></div>';
   if(st.ls.length)s+='<div class="imp-sec"><div class="imp-sh"><b>Listas <span class="imp-cnt" id="impLCnt"></span></b></div><div class="imp-box">'+st.ls.map(L=>'<label class="imp-row imp-lrow"><input type="checkbox" data-l="'+esc(L.name)+'"'+(st.selL.has(L.name)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(L.name)+'</span><span class="imp-s" data-lc="'+esc(L.name)+'"></span></span></label>').join('')+'</div></div>';
-  s+='</div><label class="imp-ext"><input type="checkbox" id="impExtras"'+(st.extras?' checked':'')+'><span>Incluir también plantillas, etiquetas, iconos de listas y presets de audio de la copia</span></label>';
+  s+='</div>'+(st.mode!=='songs'?'<label class="imp-ext"><input type="checkbox" id="impExtras"'+(st.extras?' checked':'')+'><span>Incluir también plantillas, etiquetas, iconos de listas y presets de audio de la copia</span></label>':'');
   $('#impBody').innerHTML=s;$('#impGroup').value=st.groupBy;syncImpUI();
 }
 function syncImpUI(){
   const st=impState;if(!st)return;
   document.querySelectorAll('#impTracks .imp-g').forEach(g=>{const xs=[...g.querySelectorAll('input[data-t]')],on=xs.filter(x=>x.checked).length,gc=g.querySelector('input[data-all]');if(gc){gc.checked=on>0&&on===xs.length;gc.indeterminate=on>0&&on<xs.length}});
-  const selIds=impSelIds(st);let lOk=0;
+  const selIds=impSelIds(st),selV=impSelV(st);let lOk=0;
   document.querySelectorAll('#impList input[data-l]').forEach(c=>{const nme=c.getAttribute('data-l'),L=st.ls.find(x=>x.name===nme);if(!L)return;const n=L.ids.filter(id=>selIds.has(id)).length,row=c.closest('.imp-row'),sub=row.querySelector('[data-lc]');if(sub)sub.textContent=n+' de '+L.ids.length+' canciones'+(n?'':' · elige alguna canción');c.disabled=n===0;row.classList.toggle('dim',!n);if(n&&st.selL.has(nme))lOk++});
-  const tSel=st.selT.size,vSel=st.selV.size,tc=$('#impTCnt'),vc=$('#impVCnt'),lc=$('#impLCnt');
-  if(tc)tc.textContent='('+tSel+' de '+st.tr.length+')';if(vc)vc.textContent='('+vSel+' de '+st.vd.length+')';if(lc)lc.textContent='('+lOk+' de '+st.ls.length+')';
-  const parts=[];if(tSel)parts.push(tSel+(tSel===1?' canción':' canciones'));if(vSel)parts.push(vSel+(vSel===1?' video':' videos'));if(lOk)parts.push(lOk+(lOk===1?' lista':' listas'));
+  const tSel=selIds.size,vSel=selV.size,tc=$('#impTCnt'),vc=$('#impVCnt'),lc=$('#impLCnt'),tElig=st.tr.filter(x=>impEligible(st,x)).length,vElig=st.vd.filter(x=>impEligibleV(st,x)).length;
+  if(tc)tc.textContent='('+tSel+' de '+tElig+')';if(vc)vc.textContent='('+vSel+' de '+vElig+')';if(lc)lc.textContent='('+lOk+' de '+st.ls.length+')';
+  const parts=[];if(tSel)parts.push(st.mode==='styles'?tSel+(tSel===1?' estilo':' estilos'):tSel+(tSel===1?' canción':' canciones')+(st.mode==='songs'?' (solo audio)':''));if(vSel)parts.push(vSel+(vSel===1?' video':' videos'));if(lOk)parts.push(lOk+(lOk===1?' lista':' listas'));
   if(!st.busy){$('#impSum').textContent=parts.length?parts.join(', '):'Nada seleccionado';$('#impOk').disabled=!parts.length}
 }
 function openImportDlg(p){
@@ -172,13 +199,18 @@ function closeImport(){if(!impState||impState.busy)return;impState=null;$('#impB
 $('#impX').onclick=closeImport;$('#impCancel').onclick=closeImport;
 $('#impBack').addEventListener('click',e=>{if(e.target.id==='impBack')closeImport()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&impState&&!impState.busy){e.stopImmediatePropagation();closeImport()}},true);
+$('#impDlg').addEventListener('input',e=>{
+  if(e.target&&e.target.id==='impQ'){const st=impState;if(!st)return;st.q=e.target.value.trim();const box=$('#impTracks');if(box)box.innerHTML=impTracksHtml(st);syncImpUI()}
+});
 $('#impDlg').addEventListener('click',e=>{
   const st=impState;if(!st||st.busy)return;
+  const mb=e.target.closest('[data-mode]');
+  if(mb){const k=mb.dataset.mode;if(k&&k!==st.mode){st.mode=k;renderImportBody(st);$('#impBody').scrollTop=0}return}
   const b=e.target.closest('[data-imp]');
-  if(b){const k=b.dataset.imp;
-    if(k==='all'){st.selT=new Set(st.tr.map(x=>x.idx));st.selV=new Set(st.vd.map(x=>x.idx));st.selL=new Set(st.ls.map(x=>x.name))}
+  if(b){const k=b.dataset.imp,elig=st.tr.filter(x=>impEligible(st,x)),ev=st.vd.filter(x=>impEligibleV(st,x));
+    if(k==='all'){st.selT=new Set(elig.map(x=>x.idx));st.selV=new Set(ev.map(x=>x.idx));st.selL=new Set(st.ls.map(x=>x.name))}
     else if(k==='none'){st.selT=new Set;st.selV=new Set;st.selL=new Set}
-    else{st.selT=new Set(st.tr.filter(x=>!x.exists).map(x=>x.idx));st.selV=new Set(st.vd.filter(x=>!x.exists).map(x=>x.idx));const nids=new Set(st.tr.filter(x=>st.selT.has(x.idx)).map(x=>x.id));st.selL=new Set(st.ls.filter(L=>L.ids.some(id=>nids.has(id))).map(L=>L.name))}
+    else{const nwT=st.tr.filter(x=>impEligible(st,x)&&!x.exists);st.selT=new Set(nwT.map(x=>x.idx));st.selV=new Set(ev.filter(x=>!x.exists).map(x=>x.idx));const nids=new Set(nwT.map(x=>x.id));st.selL=new Set(st.ls.filter(L=>L.ids.some(id=>nids.has(id))).map(L=>L.name))}
     document.querySelectorAll('#impList input[data-t]').forEach(x=>x.checked=st.selT.has(+x.dataset.t));
     document.querySelectorAll('#impList input[data-v]').forEach(x=>x.checked=st.selV.has(+x.dataset.v));
     document.querySelectorAll('#impList input[data-l]').forEach(x=>x.checked=st.selL.has(x.getAttribute('data-l')));
@@ -187,7 +219,7 @@ $('#impDlg').addEventListener('click',e=>{
 });
 $('#impDlg').addEventListener('change',e=>{
   const st=impState,c=e.target;if(!st||!c)return;
-  if(c.id==='impGroup'){st.groupBy=c.value;const box=$('#impTracks');if(box){box.innerHTML=impTracksHtml(st);syncImpUI()}return}
+  if(c.id==='impGroup'){st.groupBy=c.value;const box=$('#impTracks');if(box)box.innerHTML=impTracksHtml(st);syncImpUI();return}
   if(c.id==='impExtras'){st.extras=c.checked;return}
   if(st.busy||c.type!=='checkbox')return;
   if(c.dataset.t!==undefined){const k=+c.dataset.t;if(c.checked)st.selT.add(k);else st.selT.delete(k)}
@@ -205,26 +237,30 @@ async function runImport(){
 }
 $('#impOk').onclick=runImport;
 async function applyImport(st,onProg){
-  const {f,h,im,ip,ipos,pol,off:off0}=st,selIds=impSelIds(st),selV=st.selV,byK={},map={},had={};
+  const {f,h,im,ip,ipos,pol,off:off0}=st,mode=st.mode||'todo',doSongs=mode!=='styles',doStyles=mode!=='songs';
+  const selIds=impSelIds(st),selV=impSelV(st),byK={},map={},had={};
   tracks.forEach(t=>byK[nk(t.name)+'|'+t.size]=t);
-  let nw=0,ex=0,nv=0,nl=0;
-  st.tr.forEach(x=>{if(!selIds.has(x.id))return;const it=h.items[x.idx],e=by[it.id]||byK[nk(it.name)+'|'+it.size];if(e&&pol!=='both'){map[it.id]=e.id;had[it.id]=1;ex++}else{map[it.id]=e?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;nw++}});
+  let nw=0,ex=0,nv=0,nl=0,ns=0;
+  st.tr.forEach(x=>{if(!selIds.has(x.id))return;const it=h.items[x.idx],e=by[it.id]||byK[nk(it.name)+'|'+it.size];
+    if(mode==='styles'){if(!e)return;map[it.id]=e.id;had[it.id]=1;ns++;return}
+    if(e&&pol!=='both'){map[it.id]=e.id;had[it.id]=1;ex++}
+    else{map[it.id]=e?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;nw++}});
   const selL=new Set(st.ls.filter(L=>st.selL.has(L.name)&&L.ids.some(id=>selIds.has(id))).map(L=>L.name));
   let off=off0,n=0;
   for(let i=0;i<h.items.length;i++){const it=h.items[i],o=off;off+=it.size;
-    if(it.s==='t'){if(!selIds.has(it.id)||had[it.id])continue;if(onProg)onProg('Importando canciones… '+(++n));const iid=map[it.id],blob=f.slice(o,o+it.size,it.mime||'');await putP('t',{id:iid,name:it.name,fn:it.fn,blob});await putP('i',{id:iid,name:it.name,size:blob.size,fn:it.fn||''})}
-    else if(it.s==='v'){if(!selV.has(i))continue;if(videos.find(v=>v.name===it.name&&v.size===it.size))continue;if(onProg)onProg('Importando videos… '+(++n));const vid=vby[it.id]?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;await putP('v',{id:vid,name:it.name,fn:it.fn,blob:f.slice(o,o+it.size,it.mime||'')});nv++}
-    else if(it.s==='c'){const pre=it.id.startsWith('bg-')?'bg-':it.id.startsWith('th-')?'th-':'',tid=it.id.slice(pre.length),id=map[tid];if(!id)continue;const fid=pre+id;if(had[tid]&&pol==='mine'&&hasCov(fid))continue;const blob=f.slice(o,o+it.size,it.mime||'');await putP('c',{id:fid,type:it.ct,blob});await putP('ci',{id:fid,type:it.ct})}}
-  for(const k in im){const id=map[k];if(!id)continue;if(had[k]){if(pol==='copy')meta[id]=im[k];else if(!meta[id]||!Object.keys(meta[id]).length)meta[id]=im[k]}else meta[id]=im[k]}
+    if(it.s==='t'){if(!doSongs||!selIds.has(it.id)||had[it.id])continue;if(onProg)onProg('Importando canciones… '+(++n));const iid=map[it.id],blob=f.slice(o,o+it.size,it.mime||'');await putP('t',{id:iid,name:it.name,fn:it.fn,blob});await putP('i',{id:iid,name:it.name,size:blob.size,fn:it.fn||''})}
+    else if(it.s==='v'){if(mode==='styles'||!selV.has(i))continue;if(videos.find(v=>v.name===it.name&&v.size===it.size))continue;if(onProg)onProg('Importando videos… '+(++n));const vid=vby[it.id]?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;await putP('v',{id:vid,name:it.name,fn:it.fn,blob:f.slice(o,o+it.size,it.mime||'')});nv++}
+    else if(it.s==='c'){if(!doStyles)continue;const pre=it.id.startsWith('bg-')?'bg-':it.id.startsWith('th-')?'th-':'',tid=it.id.slice(pre.length),id=map[tid];if(!id)continue;const fid=pre+id;if(mode==='todo'&&had[tid]&&pol==='mine'&&hasCov(fid))continue;const blob=f.slice(o,o+it.size,it.mime||'');await putP('c',{id:fid,type:it.ct,blob});await putP('ci',{id:fid,type:it.ct})}}
+  if(doStyles)for(const k in im){const id=map[k];if(!id)continue;if(had[k]){if(pol==='copy'||mode==='styles')meta[id]=im[k];else if(!meta[id]||!Object.keys(meta[id]).length)meta[id]=im[k]}else meta[id]=im[k]}
   for(const nme of selL){const mp=(ip.lists[nme]||[]).map(i=>map[i]).filter(Boolean);if(!mp.length)continue;lists[nme]=[...new Set([...(lists[nme]||[]),...mp])];nl++}
-  (ip.favs||[]).forEach(i=>{if(map[i])favs.add(map[i])});
-  if(st.extras){for(const k in(ip.tpl||{}))if(!tpl[k]||pol==='copy')tpl[k]=ip.tpl[k];for(const k in(ip.lic||{}))if(!lic[k]||pol==='copy')lic[k]=ip.lic[k];for(const k in(ip.tags||{}))if(!tags[k])tags[k]=ip.tags[k];for(const k in(ip.fxt||{}))if(!fxTpl[k]||pol==='copy')fxTpl[k]=ip.fxt[k]}
-  for(const k in(ip.plays||{})){const id=map[k];if(id)plays[id]=Math.max(plays[id]||0,ip.plays[k])}
-  for(const k in(ip.rec||{})){const id=map[k];if(id)rec[id]=Math.max(rec[id]||0,ip.rec[k])}
-  for(const k in ipos){const id=map[k];if(id&&!pos[id])pos[id]=ipos[k]}
-  try{localStorage.setItem('mm-pos',JSON.stringify(pos))}catch(e){}
+  if(mode!=='styles')(ip.favs||[]).forEach(i=>{if(map[i])favs.add(map[i])});
+  if(mode!=='songs'&&st.extras){for(const k in(ip.tpl||{}))if(!tpl[k]||pol==='copy')tpl[k]=ip.tpl[k];for(const k in(ip.lic||{}))if(!lic[k]||pol==='copy')lic[k]=ip.lic[k];for(const k in(ip.tags||{}))if(!tags[k])tags[k]=ip.tags[k];for(const k in(ip.fxt||{}))if(!fxTpl[k]||pol==='copy')fxTpl[k]=ip.fxt[k]}
+  if(mode!=='styles'){for(const k in(ip.plays||{})){const id=map[k];if(id)plays[id]=Math.max(plays[id]||0,ip.plays[k])}for(const k in(ip.rec||{})){const id=map[k];if(id)rec[id]=Math.max(rec[id]||0,ip.rec[k])}for(const k in ipos){const id=map[k];if(id&&!pos[id])pos[id]=ipos[k]}try{localStorage.setItem('mm-pos',JSON.stringify(pos))}catch(e){}}
   sv();saveMetaNow();
-  let msg='Listo: '+nw+(nw===1?' canción nueva':' canciones nuevas')+', '+ex+' ya '+(ex===1?'existía':'existían')+' ('+(pol==='mine'?'conservé las tuyas':pol==='copy'?'usé las de la copia':'conservé las dos')+')';
+  let msg;
+  if(mode==='styles')msg='Listo: '+ns+(ns===1?' estilo copiado':' estilos copiados');
+  else if(mode==='songs')msg='Listo: '+nw+(nw===1?' canción añadida':' canciones añadidas')+' (solo audio)';
+  else msg='Listo: '+nw+(nw===1?' canción nueva':' canciones nuevas')+', '+ex+' ya '+(ex===1?'existía':'existían')+' ('+(pol==='mine'?'conservé las tuyas':pol==='copy'?'usé las de la copia':'conservé las dos')+')';
   if(nl)msg+=', '+nl+(nl===1?' lista':' listas');if(nv)msg+=', '+nv+(nv===1?' video':' videos');
   return msg+'. Recargando…';
 }
