@@ -15,7 +15,15 @@ function skin(rebuild){const t=by[cur],r=document.documentElement,d=$('#disc');r
   favUI();mini();vsync();clearTimeout(msT);msT=setTimeout(()=>setMS(t),350);}
 function mini(){const t=by[cur],m=$('#mini');m.hidden=!t;if(!t)return;$('#mart').replaceChildren(art(t));$('#mn').textContent=nm(t);favUI()}
 function favUI(){const f=favs.has(cur);for(const id of['fav','mfv']){const e=$('#'+id);if(e)e.classList.toggle('on',f)}}
-function vsync(){const go=!A.paused&&!document.hidden&&$('#full').classList.contains('open')&&perfM!=='simple'&&!!cur;document.querySelectorAll('#cv video,#bgm video').forEach(v=>{if(go){if(v.paused)v.play().catch(()=>{});if(v.playbackRate!==1){try{v.playbackRate=1}catch(e){}}}else if(!v.paused)v.pause()})}
+function vsync(force){
+  const full=$('#full'),go=!A.paused&&!document.hidden&&full.classList.contains('open')&&perfM!=='simple'&&!!cur,st=$('#stage'),hideCv=!!st&&(st.dataset.pl==='cassette'||st.dataset.pl==='spk');
+  const vids=[...document.querySelectorAll('#cv video,#bgm video')],rate=Math.max(.25,Math.min(4,+(A.playbackRate||1))),ad=A.duration;let any=false;
+  vids.forEach(v=>{const hid=hideCv&&!!v.closest('#cv');
+    if(go&&!hid){any=true;v.muted=true;try{if(v.playbackRate!==rate)v.playbackRate=rate;if(v.defaultPlaybackRate!==rate)v.defaultPlaybackRate=rate}catch(e){}
+      if(v.paused)v.play().catch(()=>{});
+      if(v.readyState>=1&&isFinite(v.duration)&&v.duration>0&&isFinite(ad)&&ad>0&&Math.abs(v.duration-ad)<=Math.max(1.5,ad*.1)){const tt=Math.min(Math.max(0,A.currentTime),Math.max(0,v.duration-.05)),off=Math.abs(v.currentTime-tt);if(force?off>.03:off>.32){try{v.currentTime=tt}catch(e){}}}}
+    else if(!v.paused)v.pause()});
+  if(vidOn!==any)vidOn=any;full.classList.toggle('hasvid',any)}
 setInterval(()=>{if(!A.paused&&!document.hidden&&$('#full').classList.contains('open'))vsync()},2000);
 function ui(){const on=!A.paused&&!!A.src;$('#pp').innerHTML=$('#mpp').innerHTML=on?PAUSE:PLAY;$('#disc').classList.toggle('on',on);vsync();if(on&&!raf)raf=requestAnimationFrame(tick)}
 
@@ -48,12 +56,14 @@ function bindAudio(el){
   el.onpause=()=>{if(el!==A)return;savePos(true);ui()};
   el.onended=()=>{if(el!==A)return;if(xf.active){commitXF();return}delete pos[cur];if(stopEnd){stopEnd=false;sleepSel='0';if($('#sl'))$('#sl').value='0';return}nx(true)};
   el.addEventListener('error',()=>{if(el===A&&cur&&A.src)toast('No se pudo cargar esta canción. Prueba con otro archivo.');else if(xf.active&&el===xf.new)cancelXF()});
+  el.onratechange=()=>{if(el===A)vsync()};
+  el.addEventListener('seeked',()=>{if(el===A)vsync(true)});
   el.onloadedmetadata=()=>{if(el!==A)return;noteDur();$('#du').textContent=fmt(A.duration);const p=pos[cur];if(p&&A.duration>600&&p<A.duration-10)A.currentTime=p};
   el.ontimeupdate=()=>{if(el!==A)return;const now=performance.now();if(!A.paused&&cur){const dt=(now-lastListenAt)/1000;if(dt>0&&dt<2)listen[cur]=(listen[cur]||0)+dt;saveListen()}lastListenAt=now;savePos();tick2();$('#cu').textContent=fmt(A.currentTime);if(A.duration&&!seekHold){$('#seek').value=A.currentTime/A.duration*1000;$('#seek').style.setProperty('--p',(A.currentTime/A.duration*100).toFixed(1)+'%');$('#rp').style.strokeDashoffset=100-A.currentTime/A.duration*100}};
 }
 bindAudio(A);bindAudio(B);
 const seekEnd=()=>{seekHold=false};$('#seek').addEventListener('pointerdown',()=>{seekHold=true});addEventListener('pointerup',seekEnd);addEventListener('pointercancel',seekEnd);
-$('#seek').oninput=e=>{if(xf.active)cancelXF();e.target.style.setProperty('--p',(+e.target.value/10)+'%');if(A.duration){A.currentTime=e.target.value/1000*A.duration;$('#rp').style.strokeDashoffset=100-e.target.value/10;$('#cu').textContent=fmt(A.currentTime)}};
+$('#seek').oninput=e=>{if(xf.active)cancelXF();e.target.style.setProperty('--p',(+e.target.value/10)+'%');if(A.duration){A.currentTime=e.target.value/1000*A.duration;$('#rp').style.strokeDashoffset=100-e.target.value/10;$('#cu').textContent=fmt(A.currentTime)}vsync(true)};
 $('#vol').oninput=e=>{e.target.style.setProperty('--p',e.target.value+'%');volume=e.target.value/100;A.volume=B.volume=volume;try{localStorage.setItem('mm-vol',volume)}catch(x){}};
 {const v=$('#vol');if(v)v.style.setProperty('--p',v.value+'%');const s=$('#seek');if(s)s.style.setProperty('--p','0%')}
 $('#pp').onclick=$('#mpp').onclick=e=>{e.stopPropagation();tg()};$('#next').onclick=$('#mnx').onclick=e=>{e.stopPropagation();nx(false)};$('#prev').onclick=pv;

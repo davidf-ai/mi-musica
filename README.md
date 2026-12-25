@@ -22,6 +22,10 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - **Galerías visuales limpias** (sin emojis) para estilos de disco (14), efectos con el sonido (11, con **Anillo LED** y **Barras espejo**), efectos de pantalla (20, con **Haces de escenario**, **Tira LED perimetral** y **Reflejo en el piso**), efectos al ritmo (10, con **Pulso de luz** y **Onda expansiva**) y reproductores (5), con etiquetas de rendimiento (Ligero / Medio / Pesado / Parpadea). Las opciones que no aplican se ocultan según el reproductor o marco.
 - **Reproductor reorganizado**: tarjeta inferior con tres secciones separadas (barra de avance con tiempos, controles de reproducción y fila de volumen + efecto), barras de avance y volumen con relleno de color y deslizador redondeado, y letra en una píldora aparte. Adaptado a móvil, PC y pantalla horizontal.
 - **Movimiento de portada**: **Latido 3D** con los graves y sombra, **Parallax** con el mouse en PC o el giro del celular en móvil, y transición **Giro 3D** al cambiar de canción.
+- **Título con degradado**: el título de la canción toma los colores 1 y 2, aclarados u oscurecidos automáticamente según el fondo para que se lea bien; cambia con **Auto**, **Sorpréndeme**, los colores o al pegar una paleta.
+- **Copiar colores / Pegar colores** (Personalizar → Disco): copia solo la paleta de 3 colores de una canción y pégala en otra sin cambiar formas, fondo ni efectos; se guarda entre sesiones y muestra una vista previa.
+- **Videos más fluidos y sincronizados**: el video sigue la velocidad de la canción (slowed, sped up…), salta al adelantar o atrasar, se pausa al salir o al ocultar el disco y se corrige solo si se desfasa; mientras hay video se reduce la resolución de los efectos, se desactivan desenfoques de fondo y el reflejo usa los colores en lugar de redibujar el video.
+- **Personalizar más cómodo**: pestañas sin barra horizontal (las 8 caben en PC y se deslizan sin barra en móvil) y panel un poco más alto.
 - **Contraste automático** en botones y etiquetas cuando el color de una canción es claro, y reproductor a pantalla completa centrado en PC como en móvil.
 - **8 temas de color** (Neón, Atardecer, Bosque, Océano, Rosa, Obsidiana, Menta y Lavanda) con paletas propias en modo claro y oscuro y selector con muestras.
 - **Galería de 39 looks con miniaturas** reales de disco (12 clásicos y 27 de género) con filtros por categoría, **BPM estimado visible** y **sensibilidad del ritmo** ajustable por canción.
@@ -94,7 +98,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), géneros, efectos visuales y reproductor reorganizado, pestaña Acerca de, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (45 comprobaciones por navegador).
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), géneros, efectos visuales y reproductor reorganizado, pestaña Acerca de, título degradado, copiar colores, sincronía de videos, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (48 comprobaciones por navegador).
 
 ## Publicar cambios
 

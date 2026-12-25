@@ -8,6 +8,16 @@ function sprite(col){let s=sprites.get(col);if(!s){const c=document.createElemen
 function geom(){if(geomCache)return geomCache;const sr=$('#stage').getBoundingClientRect(),fr=$('#full').getBoundingClientRect();return geomCache={S:sr.width,x:sr.left-fr.left+sr.width/2,y:sr.top-fr.top+sr.height/2,W:innerWidth,H:innerHeight}}
 addEventListener('resize',()=>{geomCache=null});if(window.ResizeObserver){try{const ro=new ResizeObserver(()=>{geomCache=null});ro.observe($('#stage'));ro.observe($('#full'))}catch(e){}}
 function grad(m,k){const g=m.g||'linear';return g==='solid'?k[0]:g==='radial'?'radial-gradient(circle,'+k.join(',')+')':g==='conic'?'conic-gradient(from 30deg,'+k.join(',')+','+k[0]+')':'linear-gradient(135deg,'+k.join(',')+')'}
+/* Título con degradado de los colores 1 y 2, aclarado u oscurecido según el fondo */
+function titleColors(k,m){
+  const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const lum=h=>{const c=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+  const b=(m&&m.b)||'auto',dm=(m&&m.dm!==undefined)?m.dm:.8,ov=Math.min(.9,dm*.53);let bgL;
+  if(b==='black')bgL=.02;else if(b==='grad'){const av=(lum(k[0])+lum(k[1])+lum(k[2]||k[1]))/3;bgL=av*(1-ov)}
+  else if(b==='media')bgL=.5*(1-ov);else bgL=.06;
+  const light=bgL<.32,adj=hx=>{const c=rgb(hx),[h,s,l]=hsl(c[0],c[1],c[2]);let L,S;if(light){L=Math.max(.84,Math.min(.95,l*.4+.62));S=Math.min(1,Math.max(s,.55))}else{L=Math.min(.24,Math.max(.12,l*.38));S=Math.min(1,Math.max(s,.6))}return hex(h,S*100,L*100)};
+  return [adj(k[0]),adj(k[1]),light]};
+function applyTitleGrad(k,m){const f=$('#full');if(!f)return;const r=titleColors(k,m);f.style.setProperty('--tg1',r[0]);f.style.setProperty('--tg2',r[1]);f.style.setProperty('--tgsh',r[2]?'rgba(0,0,0,.55)':'rgba(255,255,255,.65)');f.dataset.tgLight=r[2]?'1':'0'}
 function bgSkin(t,m,k){const b=$('#bgm'),mode=m.b||'auto',c=cov['bg-'+t.id],sig=mode+(mode==='media'&&c?c.url:'')+(mode==='grad'?k.join()+(m.g||''):'');
   if(b.dataset.s===sig)return;b.dataset.s=sig;b.innerHTML='';b.style.background='';b.classList.remove('anim');
   if(mode==='black')b.style.background='#000';else if(mode==='grad'){b.style.background='linear-gradient(160deg,'+k.join(',')+','+k[0]+')';b.classList.add('anim')}
@@ -56,6 +66,12 @@ $('#crst').onclick=()=>{const t=by[cur];if(!t)return;delete meta[t.id];['','bg-'
 /* Colores, movimiento, efecto y fondo */
 ['k0','k1','k2'].forEach(i=>$('#'+i).oninput=()=>{const t=by[cur];if(!t)return;const m=mm(t);m.k=[$('#k0').value,$('#k1').value,$('#k2').value];if(m.s!=='custom'){m.s='custom';$('#cs').value='custom'}sv();skin(false)});
 $('#cg').onchange=e=>setM('g',e.target.value==='linear'?'':e.target.value);
+/* Copiar y pegar solo la paleta de colores */
+let colClip=null;try{const cc=JSON.parse(localStorage.getItem('mm-colclip')||'null');if(Array.isArray(cc)&&cc.length===3)colClip=cc.map(x=>String(x))}catch(e){}
+function renderColClip(){const p=$('#cpPrev'),b=$('#psCols');if(b)b.disabled=!colClip;if(!p)return;p.innerHTML='';if(!colClip){p.textContent='Sin colores copiados';return}colClip.forEach(c=>{const i=el('i');i.style.background=c;p.appendChild(i)})}
+$('#cpCols').onclick=()=>{const t=by[cur];if(!t)return toast('Primero reproduce una canción');colClip=cols(t).slice(0,3);try{localStorage.setItem('mm-colclip',JSON.stringify(colClip))}catch(e){}renderColClip();toast('Colores copiados: solo la paleta, sin efectos ni formas')};
+$('#psCols').onclick=()=>{const t=by[cur];if(!t)return toast('Primero reproduce una canción');if(!colClip)return toast('Primero copia los colores de una canción');const m=mm(t);m.k=colClip.slice();sv();skin(false);fill(t);toast('Colores pegados: solo cambia la paleta de esta canción')};
+renderColClip();
 $('#cm').onchange=e=>setM('mo',e.target.value==='spin'?'':e.target.value);
 $('#cp').onchange=e=>setM('sp',e.target.value==='8'?'':+e.target.value);
 $('#cz').onchange=e=>setM('z',e.target.value==='wave'?'':e.target.value);
