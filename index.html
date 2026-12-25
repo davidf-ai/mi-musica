@@ -63,8 +63,9 @@
   <input type="file" id="bfile" accept="image/*,video/*" hidden>
   <div class="r fx-row"><div class="fx-panel">
    <div class="fx-title"><span>Efecto de audio</span><b id="fxNow">Normal</b></div>
-   <div class="fx-grid" id="fxGrid" role="radiogroup" aria-label="Efecto de audio"></div>
-   <select class="sel" id="cx" hidden aria-hidden="true"><option value="">Normal</option><option value="slow">Slowed + reverb</option><option value="ssl">Super slowed</option><option value="vapor">Vaporwave</option><option value="fast">Sped up</option><option value="nc">Nightcore fuerte</option><option value="rev">Solo reverb</option><option value="bass">Bass boost</option><option value="phonk">Phonk (graves + saturación)</option><option value="echo">Eco</option><option value="d8">8D (gira entre oídos)</option><option value="radio">Radio / teléfono</option><option value="muff">Desde otra habitación</option><option value="sat">Saturación</option><option value="lofi">Lo-fi</option><option value="concert">Concierto</option><option value="underwater">Submarino</option><option value="chiptune">Chiptune 8 bits</option><option value="megaphone">Megáfono</option></select>
+   <div class="fx-cats" id="fxCats" role="group" aria-label="Filtrar efectos por categoría"></div>
+   <div class="fx-grid fx-grid-scroll" id="fxGrid" role="radiogroup" aria-label="Efecto de audio"></div>
+   <select class="sel" id="cx" hidden aria-hidden="true"></select>
    <label class="fx-int"><span>Intensidad</span><input type="range" id="cfi" min="20" max="150" value="100" aria-label="Intensidad del efecto"><output id="cfiOut">100%</output></label>
    <p class="fx-hint" id="fxHint">Sin cambios en la canción.</p>
   </div></div>
@@ -94,8 +95,10 @@
   <div class="r"><b>Etiquetas</b></div>
   <div class="r"><div id="tgc" class="chips"></div></div>
   <div class="r"><input class="in" id="tgn" placeholder="Nueva etiqueta" maxlength="20"><input type="color" id="tgk" value="#ff5a7a"><button class="btn" id="tga">Crear</button></div>
-  <div class="r"><div id="lkg" class="lkg"></div></div>
+  <div class="r look-wrap"><div class="fx-cats" id="lkCats" role="group" aria-label="Filtrar looks por categoría"></div><div id="lkg" class="lkg lkg-scroll"></div></div>
   <div class="r"><button class="btn" id="lka">Aplicar el último look a todas</button></div>
+  <div class="r look-wrap"><p class="fx-hint gn-hint">Toca un género para aplicar a esta canción su efecto de audio y su look. Las demás canciones no cambian.</p><div class="fx-cats" id="gnCats" role="group" aria-label="Filtrar géneros por categoría"></div><div id="gnGrid" class="lkg lkg-scroll"></div></div>
+  <div class="r"><button class="btn" id="gna">Aplicar el último género a todas</button></div>
   <div class="r fx-row"><div class="fx-panel">
    <div class="fx-title"><span>Reproductor</span><b id="plNow">Disco</b></div>
    <div class="fx-grid fx-grid-compact" id="plGrid" role="radiogroup" aria-label="Reproductor"></div>

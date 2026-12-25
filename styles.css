@@ -549,3 +549,15 @@ body.playing .eqb i{animation-play-state:running}@keyframes eqa{0%,100%{height:2
  .imp-body{padding:10px 12px}
  .imp-foot{padding-left:12px;padding-right:12px}
 }
+
+/* ---- v30: efectos y looks por género ---- */
+.fx-cats{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.fx-cat{padding:4px 11px;border-radius:99px;border:1px solid #27304a;background:#0e121c;color:#a8b7d4;font-size:11px;font-weight:700;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.fx-cat.on{background:var(--c1,#7aa2ff);border-color:var(--c1,#7aa2ff);color:#0b0e16}
+.fx-card[hidden]{display:none}
+.fx-grid-scroll{max-height:340px;overflow:auto;padding-right:4px;overscroll-behavior:contain}
+.lkg-scroll{max-height:340px;overflow-y:auto;padding-right:4px;overscroll-behavior:contain}
+.sheet .r.look-wrap{display:block}
+.sheet .r.hid{display:none!important}
+.gn-hint{margin:0 0 8px}
+@media (max-width:520px){.fx-grid-scroll,.lkg-scroll{max-height:300px}}

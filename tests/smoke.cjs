@@ -41,6 +41,15 @@ function makeWavFile(file, seconds) {
   for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(i / 20) * 3000), 44 + i * 2);
   fs.writeFileSync(file, buf);
 }
+function makeWavBuf(seconds) {
+  const sampleRate = 8000, n = sampleRate * seconds, buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8);
+  buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24); buf.writeUInt32LE(sampleRate * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+  buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(i / 20) * 3000), 44 + i * 2);
+  return buf;
+}
 function makeWav() {
   makeWavFile(wavPath, 1); makeWavFile(longWavPath, 4);
   fs.writeFileSync(mp4Path, Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 2, 0, 105, 115, 111, 109, 109, 112, 52, 49, 0, 0, 0, 0]));
@@ -505,7 +514,61 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     pass('Emulación móvil táctil' + (BROWSER === 'chromium' ? ' con CPU 4× más lenta' : '') + ' sin desbordes ni errores');
     await mctx.close();
 
-    // 14) Auditoría de todos los estilos, efectos, reproductores, looks y temas
+    // 14) Géneros: efectos y looks opcionales por canción, con filtros
+    const ctx9 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p9 = await ctx9.newPage(); const errs9 = []; p9.on('pageerror', e => errs9.push(e.message)); p9.on('console', m => { if (m.type() === 'error') errs9.push('console: ' + m.text()); });
+    await p9.goto(base, { waitUntil: 'load' }); await p9.waitForSelector('.tab[data-v="songs"]'); await waitReady(p9);
+    const wbuf9 = makeWavBuf(20);
+    await p9.setInputFiles('#file', ['genero uno.wav', 'genero dos.wav'].map(n => ({ name: n, mimeType: 'audio/wav', buffer: wbuf9 })));
+    await p9.waitForFunction(() => tracks.length === 2);
+    const g9 = await p9.evaluate(() => tracks.map(t => t.id));
+    await p9.locator('.card').first().click(); await p9.waitForFunction(() => !A.paused, null, { timeout: 8000 });
+    await p9.click('#qfxBtn'); await p9.waitForSelector('#cust.open');
+    const genUi = await p9.evaluate(() => ({ fx: document.querySelectorAll('#fxGrid .fx-card').length, genres: GENRES.length, cats: [...document.querySelectorAll('#fxCats .fx-cat')].map(b => b.textContent), gn: document.querySelectorAll('#gnGrid .lkb').length, looks: document.querySelectorAll('#lkg .lkb').length }));
+    assert.strictEqual(genUi.fx, 46); assert.strictEqual(genUi.genres, 27); assert.strictEqual(genUi.gn, 27); assert.strictEqual(genUi.looks, 39);
+    assert.deepStrictEqual(genUi.cats, ['Todos', 'Latinos', 'Urbanos', 'Rock', 'Relax', 'Clásicos']);
+    await p9.click('#fxCats .fx-cat:has-text("Latinos")');
+    const latFx = await p9.evaluate(() => ({ vis: document.querySelectorAll('#fxGrid .fx-card:not([hidden])').length, cats: [...new Set([...document.querySelectorAll('#fxGrid .fx-card:not([hidden])')].map(b => b.dataset.cat))] }));
+    assert.strictEqual(latFx.vis, 16); assert.deepStrictEqual(latFx.cats, ['latin']);
+    await p9.click('#fxCats .fx-cat:has-text("Todos")');
+    await p9.click('#fxGrid .fx-card[data-fx="cumbiason"]'); await p9.waitForTimeout(150);
+    const c1 = await p9.evaluate((ids) => ({ fx: meta[ids[0]].fx, now: document.querySelector('#fxNow').textContent, other: (meta[ids[1]] || {}).fx || '', delay: dly.delayTime.value, fb: fbk.gain.value, ctx: !!ctx }), g9);
+    assert.strictEqual(c1.fx, 'cumbiason'); assert.strictEqual(c1.now, 'Cumbia sonidera'); assert.strictEqual(c1.other, ''); assert(c1.ctx);
+    assert(Math.abs(c1.delay - .44) < .01, 'El eco de cumbia sonidera debería durar 0.44 s y dura ' + c1.delay); assert(Math.abs(c1.fb - .52) < .01, 'La repetición del eco debería ser 0.52 y es ' + c1.fb);
+    await p9.click('#fxGrid .fx-card[data-fx="salsa"]'); await p9.waitForTimeout(150);
+    const c2 = await p9.evaluate(() => ({ fx: meta[cur].fx, delay: dly.delayTime.value, fb: fbk.gain.value }));
+    assert.strictEqual(c2.fx, 'salsa'); assert(Math.abs(c2.delay - .34) < .01); assert(Math.abs(c2.fb - .42) < .01);
+    await p9.click("#stabs button:has-text('Looks')");
+    await p9.click('#lkCats .fx-cat:has-text("Latinos")');
+    assert.strictEqual(await p9.evaluate(() => document.querySelectorAll('#lkg .lkb').length), 16);
+    await p9.click('#lkCats .fx-cat:has-text("Todos")');
+    assert.strictEqual(await p9.evaluate(() => document.querySelectorAll('#lkg .lkb').length), 39);
+    await p9.click("#stabs button:has-text('Géneros')");
+    const vis9 = await p9.evaluate(() => { const v = s => { const e = document.querySelector(s); return !!e && getComputedStyle(e.closest('.r')).display !== 'none' }; return { looks: v('#lkg'), genres: v('#gnGrid'), audio: v('#fxGrid') }; });
+    assert.strictEqual(vis9.looks, false); assert.strictEqual(vis9.genres, true); assert.strictEqual(vis9.audio, false);
+    assert.deepStrictEqual(await p9.evaluate(() => [...document.querySelectorAll('#gnCats .fx-cat')].map(b => b.textContent)), ['Todos', 'Latinos', 'Urbanos', 'Rock', 'Relax']);
+    await p9.click('#gnCats .fx-cat:has-text("Rock")');
+    assert.strictEqual(await p9.evaluate(() => document.querySelectorAll('#gnGrid .lkb').length), 2);
+    await p9.click('#gnCats .fx-cat:has-text("Todos")');
+    await p9.click('#gnGrid .lkb[data-genre="cumbiason"]'); await p9.waitForTimeout(150);
+    const gp = await p9.evaluate((ids) => { const m0 = meta[ids[0]] || {}, m1 = meta[ids[1]] || {}; const onL = document.querySelector('#lkg .lkb.on'), onG = document.querySelector('#gnGrid .lkb.on'); return { fx: m0.fx, z: m0.z, s: m0.s, k0: m0.k && m0.k[0], otherFx: m1.fx || '', otherZ: m1.z || '', now: document.querySelector('#fxNow').textContent, onLook: onL && onL.dataset.look, onGenre: onG && onG.dataset.genre }; }, g9);
+    assert.strictEqual(gp.fx, 'cumbiason'); assert.strictEqual(gp.z, 'vapor'); assert.strictEqual(gp.s, 'candy'); assert.strictEqual(gp.k0, '#22c55e');
+    assert.strictEqual(gp.otherFx, ''); assert.strictEqual(gp.otherZ, '');
+    assert.strictEqual(gp.now, 'Cumbia sonidera'); assert.strictEqual(gp.onLook, 'Cumbia sonidera'); assert.strictEqual(gp.onGenre, 'cumbiason');
+    p9.once('dialog', d => d.accept());
+    await p9.click('#gna'); await p9.waitForTimeout(150);
+    const all9 = await p9.evaluate((ids) => ({ fx1: (meta[ids[1]] || {}).fx || '', z1: (meta[ids[1]] || {}).z || '' }), g9);
+    assert.strictEqual(all9.fx1, 'cumbiason'); assert.strictEqual(all9.z1, 'vapor');
+    await p9.click('#fclose'); await p9.waitForTimeout(150);
+    await p9.setInputFiles('#file', { name: 'genero tres.wav', mimeType: 'audio/wav', buffer: wbuf9 });
+    await p9.waitForFunction(() => tracks.length === 3);
+    const fresh9 = await p9.evaluate(() => { const m = meta[tracks[2].id] || {}; return { fx: m.fx || '', z: m.z || '', s: m.s || '' }; });
+    assert.strictEqual(fresh9.fx, ''); assert.strictEqual(fresh9.z, ''); assert.strictEqual(fresh9.s, '');
+    assert.strictEqual(errs9.length, 0, 'Errores géneros: ' + errs9.join(' | '));
+    pass('Géneros: 27 efectos y looks opcionales por canción, con filtros y eco propio; lo nuevo entra sin efecto');
+    await ctx9.close();
+
+    // 15) Auditoría de todos los estilos, efectos, reproductores, looks y temas
     const ctx8 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const p8 = await ctx8.newPage(); const errs8 = []; p8.on('pageerror', e => errs8.push(e.message)); p8.on('console', m => { if (m.type() === 'error') errs8.push('console: ' + m.text()); });
     await p8.goto(base, { waitUntil: 'load' }); await p8.waitForSelector('.tab[data-v="songs"]'); await waitReady(p8);
@@ -529,7 +592,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
       return { ink, errs, counts: { styles: lists.styles.length, z: lists.z.length, z2: lists.z2.length, be: lists.be.length, pl: lists.pl.length, fx: lists.fx.length, themes: lists.themes.length - 1, looks: lists.looks.length }, gridCards: document.querySelectorAll('#csGrid .fx-card, #zGrid .fx-card, #z2Grid .fx-card, #beGrid .fx-card, #plGrid .fx-card').length, fxPerf: document.querySelectorAll('#z2Grid .fx-perf').length };
     });
     assert.strictEqual(audit.errs.length, 0, 'Auditoría errores: ' + audit.errs.join(' | '));
-    assert(audit.counts.styles >= 14 && audit.counts.fx >= 19 && audit.counts.themes >= 8 && audit.counts.looks >= 12);
+    assert(audit.counts.styles >= 14 && audit.counts.fx >= 46 && audit.counts.themes >= 8 && audit.counts.looks >= 39);
     assert(audit.gridCards >= 53); assert(audit.fxPerf >= 17);
     assert.notStrictEqual(audit.ink, 'rgb(255, 255, 255)');
     assert.strictEqual(errs8.length, 0, 'Errores auditoría: ' + errs8.join(' | '));

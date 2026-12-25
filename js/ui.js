@@ -24,7 +24,7 @@ function listCard(n){const box=el('div','lcard'),r=el('div','row lcr'),tx=el('di
   box.append(r,pn);return box}
 
 /* v14: looks, reproductores, filtros, título, forma de onda, modo simple */
-let tiltOn=localStorage.getItem('mm-tilt')==='1',hapt=localStorage.getItem('mm-hapt')==='1',lastLook='';
+let tiltOn=localStorage.getItem('mm-tilt')==='1',hapt=localStorage.getItem('mm-hapt')==='1',lastLook='',lastGenre='',lookCat='all',genreCat='all';
 document.documentElement.dataset.perf=perfM;document.documentElement.dataset.tr=localStorage.getItem('mm-tr')||'';
 function setPerf(v){if(v==='simple'&&perfM!=='simple')try{localStorage.setItem('mm-perf-prev',perfM)}catch(x){}perfM=v;try{localStorage.setItem('mm-perf',v)}catch(x){}
   Q=v==='high'?2:(v==='low'||v==='simple')?0:Math.min(Q,2);P=[];PS=[];document.documentElement.dataset.perf=v;if($('#pf'))$('#pf').value=v;if($('#simp'))$('#simp').checked=v==='simple';
@@ -70,11 +70,17 @@ const LOOKS={
  'Retro VHS':{k:['#ff5e5e','#5eb6ff','#ffd35e'],s:'rings',g:'linear',z:'bars',z2:'scan',be:'tilt',mo:'sway',b:'grad',cf:'vhs',tf:'wide',tx:'grain',pl:'cassette'},
  'Synthwave':{k:['#ff2e88','#00f0ff','#7c3aed'],s:'grid',g:'linear',z:'bars',z2:'synth',be:'zoom',mo:'float',b:'grad',tf:'neon',ta:'glow',tx:'grain',pl:'cd'},
  'Holo pop':{k:['#ff9ff3','#48dbfb','#feca57'],s:'holo',g:'conic',z:'orbit',z2:'sparkles',be:'flash',mo:'spin',b:'grad',tf:'cursiva',ta:'wave',tx:'leak',pl:'cd',cf:'glow'}};
+const LOOKCAT={};for(const n in LOOKS)LOOKCAT[n]='base';
+const GENRE_BY={};GENRES.forEach(g=>{GENRE_BY[g.id]=g;LOOKS[g.name]=JSON.parse(JSON.stringify(g.look));LOOKCAT[g.name]=g.cat});
 const VK=['s','sh','h','k','g','mo','sp','z','z2','r','a','be','pc','pa','b','pl','cf','bf','tf','ta','tx','fr','wv','xt','xs'];
 function applyLook(id,n){const t=by[id],L=LOOKS[n];if(!t||!L)return;const m=mm(t),pb=m.b;VK.forEach(k=>delete m[k]);Object.assign(m,JSON.parse(JSON.stringify(L)));if(pb==='media')m.b='media';if(covType(id)==='video')m.mo='none'}
-function renderLooks(){const box=$('#lkg');if(!box)return;box.innerHTML='';for(const n in LOOKS){const L=LOOKS[n],b=el('button','lkb'+(lastLook===n?' on':''));b.type='button';b.dataset.look=n;b.style.setProperty('--lk1',L.k[0]);b.style.setProperty('--lk2',L.k[1]);b.style.setProperty('--lk3',L.k[2]);const d=el('i','lkd'),s=el('span','lkn');s.textContent=n;b.append(d,s);b.onclick=()=>{if(!cur)return toast('Primero reproduce una canción');lastLook=n;applyLook(cur,n);refresh('Look «'+n+'» aplicado');renderLooks()};box.appendChild(b)}}
+function renderLooks(){const box=$('#lkg');if(!box)return;catChips($('#lkCats'),[...new Set(Object.keys(LOOKS).map(n=>LOOKCAT[n]))],lookCat,k=>{lookCat=k;renderLooks()});box.innerHTML='';for(const n in LOOKS){if(lookCat!=='all'&&LOOKCAT[n]!==lookCat)continue;const L=LOOKS[n],b=el('button','lkb'+(lastLook===n?' on':''));b.type='button';b.dataset.look=n;b.style.setProperty('--lk1',L.k[0]);b.style.setProperty('--lk2',L.k[1]);b.style.setProperty('--lk3',L.k[2]);const d=el('i','lkd'),s=el('span','lkn');s.textContent=n;b.append(d,s);b.onclick=()=>{if(!cur)return toast('Primero reproduce una canción');lastLook=n;applyLook(cur,n);refresh('Look «'+n+'» aplicado');renderLooks()};box.appendChild(b)}}
 renderLooks();
 $('#lka').onclick=()=>{if(!lastLook)return toast('Primero elige un look');if(!tracks.length||!confirm('¿Aplicar «'+lastLook+'» a todas las canciones?'))return;tracks.forEach(t=>applyLook(t.id,lastLook));refresh('Look aplicado a '+tracks.length+' canciones')};
+function applyGenre(id,gid){const g=GENRE_BY[gid],t=by[id];if(!g||!t)return;applyLook(id,g.name);const m=mm(t);m.fx=g.id;delete m.fi;if(fxBypass)setFxBypass(false,true);syncFxUI()}
+function renderGenres(){const box=$('#gnGrid');if(!box)return;catChips($('#gnCats'),[...new Set(GENRES.map(g=>g.cat))],genreCat,k=>{genreCat=k;renderGenres()});box.innerHTML='';GENRES.forEach(g=>{if(genreCat!=='all'&&g.cat!==genreCat)return;const L=g.look,b=el('button','lkb'+(lastGenre===g.id?' on':''));b.type='button';b.dataset.genre=g.id;b.title=g.name+' · '+g.desc;b.style.setProperty('--lk1',L.k[0]);b.style.setProperty('--lk2',L.k[1]);b.style.setProperty('--lk3',L.k[2]);const d=el('i','lkd'),s=el('span','lkn');s.textContent=g.name;b.append(d,s);b.onclick=()=>{if(!cur)return toast('Primero reproduce una canción');lastGenre=g.id;lastLook=g.name;applyGenre(cur,g.id);refresh('Género «'+g.name+'» aplicado: efecto + look');renderGenres();renderLooks()};box.appendChild(b)})}
+renderGenres();
+$('#gna').onclick=()=>{if(!lastGenre)return toast('Primero elige un género');const g=GENRE_BY[lastGenre];if(!g||!tracks.length||!confirm('¿Aplicar «'+g.name+'» (efecto de audio y look) a todas las canciones?'))return;tracks.forEach(t=>applyGenre(t.id,lastGenre));refresh('Género aplicado a '+tracks.length+' canciones')};
 ['pl','fr','cf','bf','tx','wv','tf','ta','xs'].forEach(i=>$('#'+i).onchange=e=>setM(i,e.target.value));
 $('#xt').oninput=e=>setM('xt',e.target.value.trim());
 /* Tarjetas con inclinación (solo mouse) */

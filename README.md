@@ -16,11 +16,12 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - **Estadísticas** de tiempo escuchado, reproducciones, canciones, artistas y álbumes más escuchados.
 - Letras `.lrc` o `.txt` (y letras incrustadas en archivos): panel con todas las líneas, clic para saltar, ajuste de retraso ±0.5 s, vista sincronizada y **letras a pantalla completa** con fondo desenfocado.
 - **Compartir archivos con la app** desde el móvil (Share Target) y abrir audios/videos con Mi música (file handlers).
-- Panel de efectos de audio rediseñado con **19 efectos** (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto, submarino, chiptune, megáfono…) con intensidad ajustable, **presets propios guardados** y comparación **A/B** con el original.
+- Panel de efectos de audio con **46 efectos**: 19 clásicos (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto, submarino, chiptune, megáfono…) y **27 efectos por género** (salsa brava y romántica, cumbia sonidera, clásica y psicodélica, merengue, bachata, reggaetón, vallenato, ranchera, banda, bolero, tango, flamenco, reggae, dancehall, trap latino, hip-hop, rock, metal, pop, dance, techno, jazz, blues y soul, bossa nova, acústico), con **filtros por categoría**, intensidad ajustable, **presets propios guardados** y comparación **A/B** con el original. Cada efecto es opcional y se aplica solo a la canción que elijas (o a todas si pulsas «Aplicar a todas» en Ajustes).
+- **Pestaña Géneros** en Personalizar: un toque aplica a la canción su efecto de audio y su look de género a la vez, con filtros (Latinos, Urbanos, Rock, Relax). Botón «Aplicar el último género a todas» solo si lo confirmas.
 - **Galerías visuales limpias** (sin emojis) para estilos de disco (14), efectos con el sonido (9), efectos de pantalla (17), efectos al ritmo (8) y reproductores (5), con etiquetas de rendimiento (Ligero / Medio / Pesado / Parpadea). Las opciones que no aplican se ocultan según el reproductor o marco.
 - **Contraste automático** en botones y etiquetas cuando el color de una canción es claro, y reproductor a pantalla completa centrado en PC como en móvil.
 - **8 temas de color** (Neón, Atardecer, Bosque, Océano, Rosa, Obsidiana, Menta y Lavanda) con paletas propias en modo claro y oscuro y selector con muestras.
-- **Galería de 12 looks con miniaturas** reales de disco, **BPM estimado visible** y **sensibilidad del ritmo** ajustable por canción.
+- **Galería de 39 looks con miniaturas** reales de disco (12 clásicos y 27 de género) con filtros por categoría, **BPM estimado visible** y **sensibilidad del ritmo** ajustable por canción.
 - **Iconos vectoriales de Lucide** (licencia ISC) en lugar de símbolos de texto: pestañas, reproductor, tarjetas, cola, listas y ajustes. La licencia está en `LICENSE-ICONS.md`.
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
@@ -89,7 +90,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (41 comprobaciones por navegador).
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), géneros, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (42 comprobaciones por navegador).
 
 ## Publicar cambios
 
