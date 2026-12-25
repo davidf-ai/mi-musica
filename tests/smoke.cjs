@@ -650,7 +650,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
       $('#cv').appendChild(v);
       const seekTo = async t => { A.currentTime = t; await new Promise(r => { const done = () => { A.removeEventListener('seeked', done); r(); }; A.addEventListener('seeked', done); setTimeout(r, 600); }); };
       A.playbackRate = .85; await seekTo(4); vsync(true);
-      const out = { rate: v.playbackRate, cur: v.currentTime, has: f.classList.contains('hasvid'), playing: !v.paused, vidOn: vidOn, fpsOn: FPS() };
+      const out = { rate: v.playbackRate, cur: v.currentTime, has: f.classList.contains('hasvid'), playing: !v.paused, vidOn: vidOn, fpsOn: FPS(), qNow: Q };
       await seekTo(9); vsync(true); out.seek = v.currentTime;
       A.pause(); vsync(); out.paused = v.paused; out.hasPaused = f.classList.contains('hasvid');
       v.remove(); A.playbackRate = 1; vsync(); out.hasAfter = f.classList.contains('hasvid'); out.vidOff = vidOn; out.fpsOff = FPS();
@@ -662,7 +662,9 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     assert(Math.abs(vv10.seek - 9) < .25, 'El video no salta al adelantar la canción: ' + vv10.seek);
     assert.strictEqual(vv10.paused, true); assert.strictEqual(vv10.hasPaused, false);
     assert.strictEqual(vv10.hasAfter, false); assert.strictEqual(vv10.vidOff, false);
-    assert.strictEqual(vv10.fpsOn, 45, 'Con video, los efectos deberían limitarse a 45 fps: ' + vv10.fpsOn); assert.strictEqual(vv10.fpsOff, 60);
+    const fpsBase = [30, 45, 60][vv10.qNow];
+    assert.strictEqual(vv10.fpsOn, Math.min(45, fpsBase), 'Con video, los efectos deberían limitarse a 45 fps: ' + vv10.fpsOn + ' (base ' + fpsBase + ')');
+    assert.strictEqual(vv10.fpsOff, fpsBase, 'Sin video los efectos deberían volver a ' + fpsBase + ' fps: ' + vv10.fpsOff);
     pass('Videos: siguen la velocidad y la posición de la canción, se pausan al salir y bajan la carga de efectos');
     await p10.click('#fclose'); await p10.waitForTimeout(150);
     await p10.click('.tab[data-v="set"]'); await p10.waitForSelector('#trs');
