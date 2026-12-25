@@ -90,7 +90,11 @@ async function chooseBackupDir(){if(!window.showDirectoryPicker)return toast('Es
 function refreshBkDirUi(){const bar=$('#bkDirBar'),btn=$('#bkDir'),now=$('#bkNow'),info=$('#bkDirInfo');if(!bar)return;const can=!!window.showDirectoryPicker;bar.hidden=false;btn.hidden=!can;now.hidden=!backupDir||!can;if(!can){btn.hidden=true;now.hidden=true;info.textContent='Este navegador no permite copia automática a carpeta; usa Exportar copia.';return}if(backupDir){btn.textContent='Cambiar carpeta';info.textContent='Carpeta: '+backupDir.name}else{btn.textContent='Elegir carpeta para copias automáticas';info.textContent='Opcional: guarda copias automáticas cada 7 días'}}
 async function writeAutoBackup(manual){if(!backupDir)return toast('Elige primero una carpeta');try{let perm=await backupDir.queryPermission({mode:'readwrite'}).catch(()=> 'prompt');if(perm!=='granted'){if(!manual)return;const r=await backupDir.requestPermission({mode:'readwrite'});if(r!=='granted')return toast('Permiso para la carpeta denegado')}const {blob}=await buildBackupBlob(),name='mi-musica-respaldo-'+new Date().toISOString().slice(0,10)+'.mmbk',fh=await backupDir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();try{localStorage.setItem('mm-lastbk',Date.now())}catch(e){}toast((manual?'Copia guardada: ':'Copia automática guardada: ')+name)}catch(e){if(manual)toast('No se pudo guardar la copia en la carpeta')}}
 function autoBackupIfDue(force){if(!backupDir||!window.showDirectoryPicker)return;const last=+localStorage.getItem('mm-lastbk')||0;if(!force&&last&&Date.now()-last<7*864e5)return;backupDir.queryPermission({mode:'readwrite'}).then(p=>{if(p==='granted')return writeAutoBackup(false)}).catch(()=>{})}
-async function importAll(f){if(!f)return;try{await appReadyPromise;
+/* Importar copia: permite elegir qué canciones, videos y listas añadir */
+const impSize=n=>n>=1048576?Math.max(1,Math.round(n/1048576))+' MB':n>=1024?Math.max(1,Math.round(n/1024))+' KB':n+' B';
+const impErrMsg=e=>e&&e.message&&/copia|dañado|incompleto|reconocido|válida/i.test(e.message)?e.message:'No se pudo importar la copia.';
+let impState=null;
+async function parseBackup(f){
   if(f.size<20||await f.slice(0,5).text()!=='MMBK1')throw new Error('Ese archivo no es una copia válida.');
   const hl=new DataView(await f.slice(5,9).arrayBuffer()).getUint32(0);
   if(hl<2||hl>2e7||9+hl>f.size)throw new Error('El archivo de copia está dañado o incompleto.');
@@ -98,22 +102,111 @@ async function importAll(f){if(!f)return;try{await appReadyPromise;
   if(!h||!Array.isArray(h.items))throw new Error('Formato de copia no reconocido.');
   let total=9+hl;for(const it of h.items){if(!it||typeof it.size!=='number'||it.size<0||!it.id)throw new Error('El archivo de copia está dañado.');total+=it.size}
   if(total>f.size)throw new Error('El archivo de copia está incompleto (faltan datos).');
-  const pol=localStorage.getItem('mm-ipol')||'mine',
-    ip=JSON.parse(h.prefs||'{}'),im=JSON.parse(h.meta||'{}'),ipos=JSON.parse(h.pos||'{}'),byK={},map={},had={};tracks.forEach(t=>byK[nk(t.name)+'|'+t.size]=t);let nw=0,ex=0,n=0,off=9+hl;
-  for(const it of h.items){if(it.s!=='t')continue;const e=by[it.id]||byK[nk(it.name)+'|'+it.size];
-    if(e&&pol!=='both'){map[it.id]=e.id;had[it.id]=1;ex++}else{map[it.id]=e?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;nw++}}
-  for(const it of h.items){const o=off;off+=it.size;bk('Importando '+(++n)+' de '+h.items.length+'…');
-    if(it.s==='t'){if(had[it.id])continue;const iid=map[it.id],blob=f.slice(o,o+it.size,it.mime||'');await putP('t',{id:iid,name:it.name,fn:it.fn,blob});await putP('i',{id:iid,name:it.name,size:blob.size,fn:it.fn||''})}
-    else if(it.s==='v'){if(videos.find(v=>v.name===it.name&&v.size===it.size))continue;const vid=vby[it.id]?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;await putP('v',{id:vid,name:it.name,fn:it.fn,blob:f.slice(o,o+it.size,it.mime||'')})}
-    else{const pre=it.id.startsWith('bg-')?'bg-':it.id.startsWith('th-')?'th-':'',tid=it.id.slice(pre.length),id=map[tid];if(!id)continue;const fid=pre+id;
-      if(had[tid]&&pol==='mine'&&hasCov(fid))continue;const blob=f.slice(o,o+it.size,it.mime||'');await putP('c',{id:fid,type:it.ct,blob});await putP('ci',{id:fid,type:it.ct})}}
+  const im=JSON.parse(h.meta||'{}'),ip=JSON.parse(h.prefs||'{}'),ipos=JSON.parse(h.pos||'{}');
+  return {f,h,im,ip,ipos,off:9+hl};
+}
+function buildImportState(p){
+  const {h,im,ip}=p,pol=localStorage.getItem('mm-ipol')||'mine',byK={};
+  tracks.forEach(t=>byK[nk(t.name)+'|'+t.size]=t);
+  const covIds=new Set(h.items.filter(x=>x.s==='c').map(x=>x.id)),tr=[],vd=[];
+  h.items.forEach((it,idx)=>{
+    if(it.s==='t'){const m=im[it.id]||{},e=by[it.id]||byK[nk(it.name)+'|'+it.size];tr.push({idx,id:it.id,name:m.n||it.name,ar:m.ar||'',al:m.al||'',size:it.size,exists:!!e,cover:covIds.has(it.id),fav:(ip.favs||[]).includes(it.id)})}
+    else if(it.s==='v')vd.push({idx,id:it.id,name:it.name,size:it.size,exists:videos.some(v=>v.name===it.name&&v.size===it.size)});
+  });
+  const trIds=new Set(tr.map(x=>x.id)),ls=[];
+  for(const nme in(ip.lists||{})){const ids=(ip.lists[nme]||[]).filter(i=>trIds.has(i));if(ids.length)ls.push({name:nme,ids})}
+  return {...p,pol,tr,vd,ls,selT:new Set(tr.map(x=>x.idx)),selV:new Set(vd.map(x=>x.idx)),selL:new Set(ls.map(x=>x.name)),extras:true,groupBy:'album',openAll:tr.length<=80,busy:false};
+}
+const impExLabel=pol=>pol==='copy'?'Ya la tienes · usar copia':pol==='both'?'Ya la tienes · duplicar':'Ya la tienes';
+function impSelIds(st){const s=new Set;st.tr.forEach(x=>{if(st.selT.has(x.idx))s.add(x.id)});return s}
+function impGroups(st){const key=x=>st.groupBy==='album'?(x.al.trim()||'Sin álbum'):st.groupBy==='artist'?(x.ar.trim()||'Sin artista'):'';const mp=new Map;for(const x of st.tr){const k=key(x);if(!mp.has(k))mp.set(k,[]);mp.get(k).push(x)}return st.groupBy==='none'?[['',st.tr]]:[...mp.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es'))}
+function impTracksHtml(st){const open=st.openAll?' open':'';return impGroups(st).map(([g,arr])=>
+  '<details class="imp-g"'+open+'><summary><input type="checkbox" data-all="1" aria-label="Marcar todo el grupo"><span class="imp-gn">'+esc(g||'Todas las canciones')+'</span><span class="imp-gc">'+arr.length+'</span></summary><div class="imp-gb">'+
+  arr.map(x=>'<label class="imp-row"><input type="checkbox" data-t="'+x.idx+'"'+(st.selT.has(x.idx)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(x.name)+'</span><span class="imp-s">'+esc([x.ar,impSize(x.size)].filter(Boolean).join(' · '))+(x.fav?'<span class="imp-b fav">Favorita</span>':'')+(x.cover?'<span class="imp-b">Portada</span>':'')+(x.exists?'<span class="imp-b ex">'+impExLabel(st.pol)+'</span>':'')+'</span></span></label>').join('')+'</div></details>').join('')}
+function renderImportBody(st){
+  const polTxt=st.pol==='copy'?'Si ya tienes una canción, se usará la de la copia.':st.pol==='both'?'Si ya tienes una canción, se añadirá otra copia.':'Si ya tienes una canción, se conserva la tuya.';
+  let s='<p class="imp-note">Marca lo que quieres añadir de esta copia. '+polTxt+' Puedes cambiar lo que pasa con las repetidas en Ajustes → «Si ya existe».</p><div class="imp-tools"><label>Agrupar por <select class="imp-sel" id="impGroup"><option value="album">Álbum</option><option value="artist">Artista</option><option value="none">Sin agrupar</option></select></label><span class="imp-btns"><button class="btn" type="button" data-imp="all">Todo</button><button class="btn" type="button" data-imp="none">Nada</button><button class="btn" type="button" data-imp="new">Solo nuevas</button></span></div><div id="impList">';
+  if(st.tr.length)s+='<div class="imp-sec"><div class="imp-sh"><b>Canciones <span class="imp-cnt" id="impTCnt"></span></b><button class="imp-link" type="button" id="impToggleG">'+(st.openAll?'Cerrar todo':'Abrir todo')+'</button></div><div id="impTracks">'+impTracksHtml(st)+'</div></div>';
+  if(st.vd.length)s+='<div class="imp-sec"><div class="imp-sh"><b>Videos <span class="imp-cnt" id="impVCnt"></span></b></div><div class="imp-box">'+st.vd.map(x=>'<label class="imp-row"><input type="checkbox" data-v="'+x.idx+'"'+(st.selV.has(x.idx)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(x.name)+'</span><span class="imp-s">'+esc(impSize(x.size))+(x.exists?'<span class="imp-b ex">'+impExLabel(st.pol)+'</span>':'')+'</span></span></label>').join('')+'</div></div>';
+  if(st.ls.length)s+='<div class="imp-sec"><div class="imp-sh"><b>Listas <span class="imp-cnt" id="impLCnt"></span></b></div><div class="imp-box">'+st.ls.map(L=>'<label class="imp-row imp-lrow"><input type="checkbox" data-l="'+esc(L.name)+'"'+(st.selL.has(L.name)?' checked':'')+'><span class="imp-tx"><span class="imp-t">'+esc(L.name)+'</span><span class="imp-s" data-lc="'+esc(L.name)+'"></span></span></label>').join('')+'</div></div>';
+  s+='</div><label class="imp-ext"><input type="checkbox" id="impExtras"'+(st.extras?' checked':'')+'><span>Incluir también plantillas, etiquetas, iconos de listas y presets de audio de la copia</span></label>';
+  $('#impBody').innerHTML=s;$('#impGroup').value=st.groupBy;syncImpUI();
+}
+function syncImpUI(){
+  const st=impState;if(!st)return;
+  document.querySelectorAll('#impTracks .imp-g').forEach(g=>{const xs=[...g.querySelectorAll('input[data-t]')],on=xs.filter(x=>x.checked).length,gc=g.querySelector('input[data-all]');if(gc){gc.checked=on>0&&on===xs.length;gc.indeterminate=on>0&&on<xs.length}});
+  const selIds=impSelIds(st);let lOk=0;
+  document.querySelectorAll('#impList input[data-l]').forEach(c=>{const nme=c.getAttribute('data-l'),L=st.ls.find(x=>x.name===nme);if(!L)return;const n=L.ids.filter(id=>selIds.has(id)).length,row=c.closest('.imp-row'),sub=row.querySelector('[data-lc]');if(sub)sub.textContent=n+' de '+L.ids.length+' canciones'+(n?'':' · elige alguna canción');c.disabled=n===0;row.classList.toggle('dim',!n);if(n&&st.selL.has(nme))lOk++});
+  const tSel=st.selT.size,vSel=st.selV.size,tc=$('#impTCnt'),vc=$('#impVCnt'),lc=$('#impLCnt');
+  if(tc)tc.textContent='('+tSel+' de '+st.tr.length+')';if(vc)vc.textContent='('+vSel+' de '+st.vd.length+')';if(lc)lc.textContent='('+lOk+' de '+st.ls.length+')';
+  const parts=[];if(tSel)parts.push(tSel+(tSel===1?' canción':' canciones'));if(vSel)parts.push(vSel+(vSel===1?' video':' videos'));if(lOk)parts.push(lOk+(lOk===1?' lista':' listas'));
+  if(!st.busy){$('#impSum').textContent=parts.length?parts.join(', '):'Nada seleccionado';$('#impOk').disabled=!parts.length}
+}
+function openImportDlg(p){
+  impState=buildImportState(p);
+  $('#impBack').hidden=false;$('#impDlg').classList.remove('busy','done');
+  $('#impTitle').textContent='Importar copia';$('#impOk').disabled=false;$('#impCancel').disabled=false;$('#impX').disabled=false;
+  renderImportBody(impState);$('#impBody').scrollTop=0;
+  setTimeout(()=>{try{$('#impDlg').focus()}catch(e){}},30);
+}
+function closeImport(){if(!impState||impState.busy)return;impState=null;$('#impBack').hidden=true;try{const b=$('#im');if(b)b.focus()}catch(e){}}
+$('#impX').onclick=closeImport;$('#impCancel').onclick=closeImport;
+$('#impBack').addEventListener('click',e=>{if(e.target.id==='impBack')closeImport()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&impState&&!impState.busy){e.stopImmediatePropagation();closeImport()}},true);
+$('#impDlg').addEventListener('click',e=>{
+  const st=impState;if(!st||st.busy)return;
+  const b=e.target.closest('[data-imp]');
+  if(b){const k=b.dataset.imp;
+    if(k==='all'){st.selT=new Set(st.tr.map(x=>x.idx));st.selV=new Set(st.vd.map(x=>x.idx));st.selL=new Set(st.ls.map(x=>x.name))}
+    else if(k==='none'){st.selT=new Set;st.selV=new Set;st.selL=new Set}
+    else{st.selT=new Set(st.tr.filter(x=>!x.exists).map(x=>x.idx));st.selV=new Set(st.vd.filter(x=>!x.exists).map(x=>x.idx));const nids=new Set(st.tr.filter(x=>st.selT.has(x.idx)).map(x=>x.id));st.selL=new Set(st.ls.filter(L=>L.ids.some(id=>nids.has(id))).map(L=>L.name))}
+    document.querySelectorAll('#impList input[data-t]').forEach(x=>x.checked=st.selT.has(+x.dataset.t));
+    document.querySelectorAll('#impList input[data-v]').forEach(x=>x.checked=st.selV.has(+x.dataset.v));
+    document.querySelectorAll('#impList input[data-l]').forEach(x=>x.checked=st.selL.has(x.getAttribute('data-l')));
+    syncImpUI();return}
+  if(e.target.id==='impToggleG'){st.openAll=!st.openAll;document.querySelectorAll('#impTracks details.imp-g').forEach(d=>d.open=st.openAll);e.target.textContent=st.openAll?'Cerrar todo':'Abrir todo'}
+});
+$('#impDlg').addEventListener('change',e=>{
+  const st=impState,c=e.target;if(!st||!c)return;
+  if(c.id==='impGroup'){st.groupBy=c.value;const box=$('#impTracks');if(box){box.innerHTML=impTracksHtml(st);syncImpUI()}return}
+  if(c.id==='impExtras'){st.extras=c.checked;return}
+  if(st.busy||c.type!=='checkbox')return;
+  if(c.dataset.t!==undefined){const k=+c.dataset.t;if(c.checked)st.selT.add(k);else st.selT.delete(k)}
+  else if(c.dataset.v!==undefined){const k=+c.dataset.v;if(c.checked)st.selV.add(k);else st.selV.delete(k)}
+  else if(c.dataset.l!==undefined){const n=c.getAttribute('data-l');if(c.checked)st.selL.add(n);else st.selL.delete(n)}
+  else if(c.dataset.all!==undefined){const g=c.closest('.imp-g');g.querySelectorAll('input[data-t]').forEach(x=>{const k=+x.dataset.t;x.checked=c.checked;if(c.checked)st.selT.add(k);else st.selT.delete(k)})}
+  else return;
+  syncImpUI();
+});
+async function runImport(){
+  const st=impState;if(!st||st.busy)return;
+  st.busy=true;$('#impDlg').classList.add('busy');$('#impOk').disabled=true;$('#impCancel').disabled=true;$('#impX').disabled=true;
+  try{const msg=await applyImport(st,t=>{$('#impSum').textContent=t});bk(msg);$('#impTitle').textContent='Copia importada';$('#impSum').textContent=msg;$('#impDlg').classList.remove('busy');$('#impDlg').classList.add('done');setTimeout(()=>location.reload(),1600)}
+  catch(e){st.busy=false;const m=impErrMsg(e);try{bk(m)}catch(x){};$('#impDlg').classList.remove('busy');syncImpUI();$('#impSum').textContent=m}
+}
+$('#impOk').onclick=runImport;
+async function applyImport(st,onProg){
+  const {f,h,im,ip,ipos,pol,off:off0}=st,selIds=impSelIds(st),selV=st.selV,byK={},map={},had={};
+  tracks.forEach(t=>byK[nk(t.name)+'|'+t.size]=t);
+  let nw=0,ex=0,nv=0,nl=0;
+  st.tr.forEach(x=>{if(!selIds.has(x.id))return;const it=h.items[x.idx],e=by[it.id]||byK[nk(it.name)+'|'+it.size];if(e&&pol!=='both'){map[it.id]=e.id;had[it.id]=1;ex++}else{map[it.id]=e?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;nw++}});
+  const selL=new Set(st.ls.filter(L=>st.selL.has(L.name)&&L.ids.some(id=>selIds.has(id))).map(L=>L.name));
+  let off=off0,n=0;
+  for(let i=0;i<h.items.length;i++){const it=h.items[i],o=off;off+=it.size;
+    if(it.s==='t'){if(!selIds.has(it.id)||had[it.id])continue;if(onProg)onProg('Importando canciones… '+(++n));const iid=map[it.id],blob=f.slice(o,o+it.size,it.mime||'');await putP('t',{id:iid,name:it.name,fn:it.fn,blob});await putP('i',{id:iid,name:it.name,size:blob.size,fn:it.fn||''})}
+    else if(it.s==='v'){if(!selV.has(i))continue;if(videos.find(v=>v.name===it.name&&v.size===it.size))continue;if(onProg)onProg('Importando videos… '+(++n));const vid=vby[it.id]?Date.now()+'-'+Math.random().toString(36).slice(2,7):it.id;await putP('v',{id:vid,name:it.name,fn:it.fn,blob:f.slice(o,o+it.size,it.mime||'')});nv++}
+    else if(it.s==='c'){const pre=it.id.startsWith('bg-')?'bg-':it.id.startsWith('th-')?'th-':'',tid=it.id.slice(pre.length),id=map[tid];if(!id)continue;const fid=pre+id;if(had[tid]&&pol==='mine'&&hasCov(fid))continue;const blob=f.slice(o,o+it.size,it.mime||'');await putP('c',{id:fid,type:it.ct,blob});await putP('ci',{id:fid,type:it.ct})}}
   for(const k in im){const id=map[k];if(!id)continue;if(had[k]){if(pol==='copy')meta[id]=im[k];else if(!meta[id]||!Object.keys(meta[id]).length)meta[id]=im[k]}else meta[id]=im[k]}
-  for(const nme in(ip.lists||{})){const mp=ip.lists[nme].map(i=>map[i]).filter(Boolean);lists[nme]=[...new Set([...(lists[nme]||[]),...mp])]}
-  (ip.favs||[]).forEach(i=>map[i]&&favs.add(map[i]));
-  for(const k in(ip.tpl||{}))if(!tpl[k]||pol==='copy')tpl[k]=ip.tpl[k];
-  for(const k in(ip.lic||{}))if(!lic[k]||pol==='copy')lic[k]=ip.lic[k];for(const k in(ip.tags||{}))if(!tags[k])tags[k]=ip.tags[k];
+  for(const nme of selL){const mp=(ip.lists[nme]||[]).map(i=>map[i]).filter(Boolean);if(!mp.length)continue;lists[nme]=[...new Set([...(lists[nme]||[]),...mp])];nl++}
+  (ip.favs||[]).forEach(i=>{if(map[i])favs.add(map[i])});
+  if(st.extras){for(const k in(ip.tpl||{}))if(!tpl[k]||pol==='copy')tpl[k]=ip.tpl[k];for(const k in(ip.lic||{}))if(!lic[k]||pol==='copy')lic[k]=ip.lic[k];for(const k in(ip.tags||{}))if(!tags[k])tags[k]=ip.tags[k];for(const k in(ip.fxt||{}))if(!fxTpl[k]||pol==='copy')fxTpl[k]=ip.fxt[k]}
   for(const k in(ip.plays||{})){const id=map[k];if(id)plays[id]=Math.max(plays[id]||0,ip.plays[k])}
   for(const k in(ip.rec||{})){const id=map[k];if(id)rec[id]=Math.max(rec[id]||0,ip.rec[k])}
   for(const k in ipos){const id=map[k];if(id&&!pos[id])pos[id]=ipos[k]}
-  try{localStorage.setItem('mm-pos',JSON.stringify(pos))}catch(e){}sv();saveMetaNow();
-  bk('Listo: '+nw+' canciones nuevas, '+ex+' ya existían ('+(pol==='mine'?'conservé las tuyas':pol==='copy'?'usé las de la copia':'conservé las dos')+'). Recargando…');setTimeout(()=>location.reload(),1600)}catch(e){bk(e&&e.message&&/copia|dañado|incompleto|reconocido|válida/i.test(e.message)?e.message:'No se pudo importar la copia.')}}
+  try{localStorage.setItem('mm-pos',JSON.stringify(pos))}catch(e){}
+  sv();saveMetaNow();
+  let msg='Listo: '+nw+(nw===1?' canción nueva':' canciones nuevas')+', '+ex+' ya '+(ex===1?'existía':'existían')+' ('+(pol==='mine'?'conservé las tuyas':pol==='copy'?'usé las de la copia':'conservé las dos')+')';
+  if(nl)msg+=', '+nl+(nl===1?' lista':' listas');if(nv)msg+=', '+nv+(nv===1?' video':' videos');
+  return msg+'. Recargando…';
+}
+async function importAll(f){if(!f)return;try{await appReadyPromise;openImportDlg(await parseBackup(f))}catch(e){bk(impErrMsg(e))}}

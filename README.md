@@ -11,7 +11,7 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - Varias canciones en cola, aleatorio, repetir, favoritas, listas propias, listas inteligentes, vistas de **Álbumes** y **Artistas**, y pestaña de **Videos** con miniaturas y **Picture-in-Picture**.
 - Ajustes incluye enlaces a **fuentes legales de música** (Jamendo, Free Music Archive, Internet Archive, Pixabay Music, ccMixter y Bandcamp).
 - **Crossfade real** entre canciones (0/2/4/6 s) con doble reproductor y **radio infinita** al terminar la cola.
-- **Editar título, artista y álbum** directamente desde la app, con **valoración de 1 a 5 estrellas** y botones para buscar la portada en **Google Imágenes** o la canción en **YouTube**.
+- **Editar título, artista y álbum** directamente desde la app, con **valoración de 1 a 5 estrellas** y botones para buscar la portada en **Google Imágenes** o la canción en **YouTube** (solo abren la búsqueda en el navegador; no descargan música).
 - **Listas inteligentes personalizadas** por reglas (valoración mínima, etiqueta, artista, álbum, reproducciones, favoritas), además de **importar/exportar M3U** e **importar una carpeta** de música en PC.
 - **Estadísticas** de tiempo escuchado, reproducciones, canciones, artistas y álbumes más escuchados.
 - Letras `.lrc` o `.txt` (y letras incrustadas en archivos): panel con todas las líneas, clic para saltar, ajuste de retraso ±0.5 s, vista sincronizada y **letras a pantalla completa** con fondo desenfocado.
@@ -25,7 +25,7 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - Reproductores rediseñados: vinilo, CD, **cassette** con carretes y ventana, y **parlantes** con conos que laten.
 - Recorte de portada por gestos (mover/pellizcar) y ajuste de zoom; fondos con imagen o video.
 - Galería de looks, plantillas de estilo, tarjeta para compartir y envío directo entre dispositivos (WebRTC).
-- Copia de seguridad completa (incluye videos) con validación de archivos dañados, **copia automática a una carpeta elegida cada 7 días** (Chrome/Edge/Android compatibles) y modo offline real.
+- Copia de seguridad completa (incluye videos) con validación de archivos dañados, **importación selectiva** (al importar una copia eliges qué canciones añadir, agrupadas por álbum o artista, además de canciones sueltas, videos y listas), **copia automática a una carpeta elegida cada 7 días** (Chrome/Edge/Android compatibles) y modo offline real.
 - Código modular en `js/` y pruebas automáticas en Chromium y Firefox (incluye emulación móvil táctil con CPU 4× más lenta).
 - Diseño adaptado: interfaz de dos columnas en PC y controles compactos en móviles pequeños; pantalla de bloqueo, atajos de teclado, atajos PWA, botón de instalar, temas, accesibilidad y modo de bajo rendimiento.
 
@@ -89,7 +89,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (40 comprobaciones por navegador).
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (41 comprobaciones por navegador).
 
 ## Publicar cambios
 
