@@ -568,7 +568,68 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     pass('Géneros: 27 efectos y looks opcionales por canción, con filtros y eco propio; lo nuevo entra sin efecto');
     await ctx9.close();
 
-    // 15) Auditoría de todos los estilos, efectos, reproductores, looks y temas
+    // 15) Efectos visuales nuevos y reproductor reorganizado
+    const ctx10 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p10 = await ctx10.newPage(); const errs10 = []; p10.on('pageerror', e => errs10.push(e.message)); p10.on('console', m => { if (m.type() === 'error') errs10.push('console: ' + m.text()); });
+    await p10.goto(base, { waitUntil: 'load' }); await p10.waitForSelector('.tab[data-v="songs"]'); await waitReady(p10);
+    await p10.setInputFiles('#file', { name: 'visual test.wav', mimeType: 'audio/wav', buffer: makeWavBuf(20) });
+    await p10.waitForSelector('.card');
+    await p10.locator('.card').first().click(); await p10.waitForSelector('#full.open'); await p10.waitForFunction(() => !A.paused, null, { timeout: 8000 });
+    await p10.setInputFiles('#cfile', path.join(site, 'icon-192.png')); await p10.waitForTimeout(350);
+    await p10.evaluate(() => { A.loop = true; if ($('#toast')) $('#toast').classList.remove('on'); });
+    const dock10 = await p10.evaluate(() => ({
+      dock: !!document.querySelector('#full > #dock'),
+      bars: !!document.querySelector('#dock > .dk-bar .sk #seek'),
+      ctl: !!document.querySelector('#dock > .dk-ctl .ct #pp'),
+      vol: !!document.querySelector('#dock > .dk-vol .vl #vol'),
+      lyrOut: !!document.querySelector('#full > #lyr') && !document.querySelector('#dock #lyr'),
+      volIcon: !!document.querySelector('.vl .vol-ic svg.ic'),
+      volFill: document.querySelector('#vol').style.getPropertyValue('--p'),
+      seekFill: document.querySelector('#seek').style.getPropertyValue('--p'),
+      groups: [...document.querySelectorAll('#dock .dk')].map(d => d.className)
+    }));
+    assert(dock10.dock && dock10.bars && dock10.ctl && dock10.vol && dock10.lyrOut && dock10.volIcon);
+    assert.strictEqual(dock10.volFill, '80%'); assert(/%$/.test(dock10.seekFill), 'La barra de avance no tiene relleno: ' + dock10.seekFill);
+    assert.deepStrictEqual(dock10.groups, ['dk dk-bar', 'dk dk-ctl', 'dk dk-vol']);
+    await p10.evaluate(() => { const v = $('#vol'); v.value = 35; v.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.strictEqual(await p10.evaluate(() => document.querySelector('#vol').style.getPropertyValue('--p')), '35%');
+    pass('Reproductor reorganizado: portada, letra y tarjeta con avance, controles y volumen/efecto separados; barras de avance y volumen pintadas');
+    const vfx = await p10.evaluate(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const t = tracks[0], m = meta[t.id] || (meta[t.id] = {});
+      const px = sel => { const c = document.querySelector(sel); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; };
+      const out = {};
+      for (const v of ['mirror', 'led']) { m.z = v; skin(false); await sleep(240); out['z_' + v] = px('#viz'); }
+      for (const v of ['spot', 'ledframe', 'mirrorfloor']) { m.z2 = v; skin(false); await sleep(240); out['z2_' + v] = px('#fxc'); }
+      m.z = 'off'; m.z2 = ''; skin(false);
+      beatFx('pulse'); out.pulse = document.querySelector('#stage').classList.contains('bpl');
+      beatFx('shock'); out.shock = document.querySelectorAll('#stage .shock').length;
+      m.mo = 'latido'; m.be = ''; skin(false); document.querySelector('#dsh').getBoundingClientRect(); await sleep(450); out.latido = { mo: document.querySelector('#disc').dataset.mo, anim: getComputedStyle(document.querySelector('#disc')).animationName, sh: parseFloat(getComputedStyle(document.querySelector('#dsh')).opacity) };
+      return out;
+    });
+    for (const k of ['z_mirror', 'z_led', 'z2_spot', 'z2_ledframe', 'z2_mirrorfloor']) assert(vfx[k] > 0, k + ' no dibujó nada: ' + vfx[k]);
+    assert.strictEqual(vfx.pulse, true); assert(vfx.shock >= 1);
+    assert.strictEqual(vfx.latido.mo, 'latido'); assert.strictEqual(vfx.latido.anim, 'none'); assert(vfx.latido.sh > 0, 'Sombra del latido apagada: ' + vfx.latido.sh);
+    await p10.evaluate(() => { showCustTab('Disco'); $('#cust').classList.add('open'); });
+    await p10.waitForTimeout(200);
+    const rowPx = await p10.evaluate(() => ({ g: document.querySelector('#cpx').closest('.r').dataset.g, vis: getComputedStyle(document.querySelector('#cpx').closest('.r')).display !== 'none' }));
+    assert.strictEqual(rowPx.g, 'Disco'); assert(rowPx.vis);
+    await p10.click('#cpx'); await p10.waitForTimeout(150);
+    const px1 = await p10.evaluate(() => { const f = $('#full'); f.dispatchEvent(new PointerEvent('pointermove', { clientX: 1100, clientY: 150, pointerType: 'mouse', bubbles: true })); return { px: meta[cur].px, ds: f.dataset.px, x: f.style.getPropertyValue('--px'), tr: getComputedStyle($('#bgm')).transform }; });
+    assert.strictEqual(px1.px, 1); assert.strictEqual(px1.ds, '1'); assert(px1.x && px1.x !== '0.000', 'Sin --px: ' + px1.x); assert(px1.tr && px1.tr !== 'none', 'Fondo sin transform: ' + px1.tr);
+    const px2 = await p10.evaluate(() => { $('#full').dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse', bubbles: true })); return { x: $('#full').style.getPropertyValue('--px'), g: (() => { const ev = new Event('deviceorientation'); ev.gamma = 20; ev.beta = 55; window.dispatchEvent(ev); return $('#full').style.getPropertyValue('--px'); })() }; });
+    assert.strictEqual(px2.x, '0'); assert(px2.g && px2.g !== '0', 'Giro sin --px: ' + px2.g);
+    await p10.evaluate(() => { $('#cust').classList.remove('open'); document.documentElement.dataset.tr = 'flip'; meta[cur].mo = 'spin'; skin(true); });
+    assert.strictEqual(await p10.evaluate(() => getComputedStyle(document.querySelector('#ft')).animationName), 'tinflip');
+    await p10.evaluate(() => { document.documentElement.dataset.tr = ''; });
+    await p10.click('#fclose'); await p10.waitForTimeout(150);
+    await p10.click('.tab[data-v="set"]'); await p10.waitForSelector('#trs');
+    assert((await p10.evaluate(() => [...document.querySelectorAll('#trs option')].map(o => o.value))).includes('flip'));
+    assert.strictEqual(errs10.length, 0, 'Errores visuales: ' + errs10.join(' | '));
+    pass('Efectos visuales: Anillo LED, Barras espejo, Haces, Tira LED, Reflejo, Latido 3D, Parallax mouse/giro, Pulso, Onda expansiva y Giro 3D');
+    await ctx10.close();
+
+    // 16) Auditoría de todos los estilos, efectos, reproductores, looks y temas
     const ctx8 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const p8 = await ctx8.newPage(); const errs8 = []; p8.on('pageerror', e => errs8.push(e.message)); p8.on('console', m => { if (m.type() === 'error') errs8.push('console: ' + m.text()); });
     await p8.goto(base, { waitUntil: 'load' }); await p8.waitForSelector('.tab[data-v="songs"]'); await waitReady(p8);
@@ -593,6 +654,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     });
     assert.strictEqual(audit.errs.length, 0, 'Auditoría errores: ' + audit.errs.join(' | '));
     assert(audit.counts.styles >= 14 && audit.counts.fx >= 46 && audit.counts.themes >= 8 && audit.counts.looks >= 39);
+    assert(audit.counts.z >= 11 && audit.counts.z2 >= 20 && audit.counts.be >= 10, 'Faltan efectos visuales: ' + JSON.stringify(audit.counts));
     assert(audit.gridCards >= 53); assert(audit.fxPerf >= 17);
     assert.notStrictEqual(audit.ink, 'rgb(255, 255, 255)');
     assert.strictEqual(errs8.length, 0, 'Errores auditoría: ' + errs8.join(' | '));

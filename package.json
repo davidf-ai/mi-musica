@@ -1,6 +1,6 @@
 {
   "name": "mi-musica",
-  "version": "30.0.0",
+  "version": "31.0.0",
   "private": true,
   "description": "Reproductor de música personal offline (PWA)",
   "scripts": {

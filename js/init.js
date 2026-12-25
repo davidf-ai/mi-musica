@@ -7,7 +7,7 @@
   try{legacyMeta=localStorage.getItem('mm-meta')}catch(e){}
   try{pos=JSON.parse(localStorage.getItem('mm-pos')||'{}')}catch(e){}
   try{listen=JSON.parse(localStorage.getItem('mm-listen')||'{}')||{}}catch(e){}
-  try{const v=parseFloat(localStorage.getItem('mm-vol'));if(!isNaN(v)){volume=Math.max(0,Math.min(1,v));A.volume=B.volume=volume;const ve=$('#vol');if(ve)ve.value=Math.round(volume*100)}}catch(e){}
+  try{const v=parseFloat(localStorage.getItem('mm-vol'));if(!isNaN(v)){volume=Math.max(0,Math.min(1,v));A.volume=B.volume=volume;const ve=$('#vol');if(ve){ve.value=Math.round(volume*100);ve.style.setProperty('--p',ve.value+'%')}}}catch(e){}
   const idbOk=await idb();
   if(!idbOk||!db){showStorageError();if(legacyMeta){try{meta=JSON.parse(legacyMeta)||{}}catch(e){}}}
   else{
