@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 /* Créditos y comunidad: cambia aquí el nombre cuando quieras */
-const APP_AUTHOR='David',APP_COMMUNITY='DFCC',APP_COMMUNITY_NOTE='Nombre provisional de la comunidad',APP_VER='v34';
+const APP_AUTHOR='David',APP_COMMUNITY='DFCC',APP_COMMUNITY_NOTE='Nombre provisional de la comunidad',APP_VER='v35';
 let A=new Audio(),B=new Audio();A.volume=.8;B.volume=.8;A.preload='auto';B.preload='auto';let volume=.8,muted=false,vidOn=false;
 let chainIn=null,deckGains=new WeakMap(),xf={active:false,nextId:null,old:null,new:null,timer:0},xfToken=0,radioMode=false;
 let tracks=[],by={},cur=null,ids=[],shuf=false,rep=0,view='songs',open=null,grp=null,sortM='add',lists={},favs=new Set(),meta={},eqv=[0,0,0,0,0],db,cov={},covInfo={},covLoad={},playToken=0,ctx,filt=[],an,fd,stopEnd=false,sleepT,raf=0,q='',from='Canciones',qT=0,seekHold=false,sleepSel='0';

@@ -604,7 +604,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
       m.z = 'off'; m.z2 = ''; skin(false);
       beatFx('pulse'); out.pulse = document.querySelector('#stage').classList.contains('bpl');
       beatFx('shock'); out.shock = document.querySelectorAll('#stage .shock').length;
-      m.mo = 'latido'; m.be = ''; skin(false); document.querySelector('#dsh').getBoundingClientRect(); await sleep(450); out.latido = { mo: document.querySelector('#disc').dataset.mo, anim: getComputedStyle(document.querySelector('#disc')).animationName, sh: parseFloat(getComputedStyle(document.querySelector('#dsh')).opacity) };
+      m.mo = 'latido'; m.be = ''; skin(false); const dsh = document.querySelector('#dsh'); dsh.style.transition = 'none'; dsh.getBoundingClientRect(); await sleep(150); out.latido = { mo: document.querySelector('#disc').dataset.mo, anim: getComputedStyle(document.querySelector('#disc')).animationName, sh: parseFloat(getComputedStyle(dsh).opacity) }; dsh.style.transition = '';
       return out;
     });
     for (const k of ['z_mirror', 'z_led', 'z2_spot', 'z2_ledframe', 'z2_mirrorfloor']) assert(vfx[k] > 0, k + ' no dibujó nada: ' + vfx[k]);
@@ -650,10 +650,10 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
       $('#cv').appendChild(v);
       const seekTo = async t => { A.currentTime = t; await new Promise(r => { const done = () => { A.removeEventListener('seeked', done); r(); }; A.addEventListener('seeked', done); setTimeout(r, 600); }); };
       A.playbackRate = .85; await seekTo(4); vsync(true);
-      const out = { rate: v.playbackRate, cur: v.currentTime, has: f.classList.contains('hasvid'), playing: !v.paused, vidOn: vidOn };
+      const out = { rate: v.playbackRate, cur: v.currentTime, has: f.classList.contains('hasvid'), playing: !v.paused, vidOn: vidOn, fpsOn: FPS() };
       await seekTo(9); vsync(true); out.seek = v.currentTime;
       A.pause(); vsync(); out.paused = v.paused; out.hasPaused = f.classList.contains('hasvid');
-      v.remove(); A.playbackRate = 1; vsync(); out.hasAfter = f.classList.contains('hasvid'); out.vidOff = vidOn;
+      v.remove(); A.playbackRate = 1; vsync(); out.hasAfter = f.classList.contains('hasvid'); out.vidOff = vidOn; out.fpsOff = FPS();
       return out;
     });
     assert(Math.abs(vv10.rate - .85) < .001, 'El video no sigue la velocidad de la canción: ' + vv10.rate);
@@ -662,6 +662,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     assert(Math.abs(vv10.seek - 9) < .25, 'El video no salta al adelantar la canción: ' + vv10.seek);
     assert.strictEqual(vv10.paused, true); assert.strictEqual(vv10.hasPaused, false);
     assert.strictEqual(vv10.hasAfter, false); assert.strictEqual(vv10.vidOff, false);
+    assert.strictEqual(vv10.fpsOn, 45, 'Con video, los efectos deberían limitarse a 45 fps: ' + vv10.fpsOn); assert.strictEqual(vv10.fpsOff, 60);
     pass('Videos: siguen la velocidad y la posición de la canción, se pausan al salir y bajan la carga de efectos');
     await p10.click('#fclose'); await p10.waitForTimeout(150);
     await p10.click('.tab[data-v="set"]'); await p10.waitForSelector('#trs');
@@ -754,7 +755,7 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     assert.strictEqual(about.view, 'about'); assert.strictEqual(about.tabs, 8); assert.strictEqual(about.tabOn, 'about');
     assert(/Creado por David/.test(about.hero) && /POR DFCC/.test(about.hero)); assert(about.faqs >= 16); assert(about.hasSettings && about.hasSongs);
     assert(about.gh.includes('github.com/davidf-ai/mi-musica')); assert(about.overflow); assert.strictEqual(about.author, 'David'); assert.strictEqual(about.comm, 'DFCC');
-    assert(/Versión v34/.test(about.fine)); assert(about.icons >= 5);
+    assert(/Versión v35/.test(about.fine)); assert(about.icons >= 5);
     const helpTxt = await pa.textContent('#main');
     assert(/Videos que se traban/.test(helpTxt) && /Copiar colores/.test(helpTxt), 'La ayuda no menciona videos o copiar colores');
     assert(/Estilos \(solo personalización/.test(helpTxt) && /buscador/.test(helpTxt), 'La ayuda no explica los modos de importación');

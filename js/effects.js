@@ -87,7 +87,7 @@ $('#fmore').addEventListener('click',()=>$('#qs').classList.remove('open'));
 /* Rendimiento, partículas de pantalla, fondo ajustable y pestañas */
 let Q=+(localStorage.getItem('mm-q')||2),perfM=localStorage.getItem('mm-perf')||'auto',ema=16,lastF=0,slow=0,PS=[],fxm='',sf=new Float32Array(40),pk=0,lastN,revOn=false;
 if(perfM==='high')Q=2;if(perfM==='low'||perfM==='simple')Q=0;
-const DQ=()=>{let q=[.7,1,Math.min(devicePixelRatio||1,1.5)][Q];return vidOn&&q>1?1:q},FPS=()=>[30,45,60][Q],CAP=()=>[.5,.8,1][Q]*(vidOn?.75:1),PAm=()=>({l:.5,h:1.6}[(meta[cur]||{}).pa]||1),pcM=()=>(meta[cur]||{}).pc;
+const DQ=()=>{let q=[.7,1,Math.min(devicePixelRatio||1,1.5)][Q];return vidOn&&q>1?1:q},FPS=()=>{const f=[30,45,60][Q];return vidOn?Math.min(f,45):f},CAP=()=>[.5,.8,1][Q]*(vidOn?.75:1),PAm=()=>({l:.5,h:1.6}[(meta[cur]||{}).pa]||1),pcM=()=>(meta[cur]||{}).pc;
 function pcol(k,i){const m=meta[cur]||{},p=m.pc||'';return p==='x'?(m.pcc||'#ffffff'):p==='w'?'#ffffff':p==='rb'?hex(performance.now()/8+(i!=null?i*37:Math.random()*360),90,62):p.length===2&&p[0]==='k'?k[+p[1]]:k[i!=null?i%2:Math.random()*k.length|0]}
 function clr(){for(const id of['viz','fxc']){const z=$('#'+id);if(z.width)z.getContext('2d').clearRect(0,0,z.width,z.height)}}
 function scr(bass,mid){if(perfM==='simple')return;const c=$('#fxc'),m=meta[cur]||{},mode=m.z2||'',sc=DQ()*(vidOn?.62:.75),W=innerWidth,H=innerHeight,R=Math.random;
