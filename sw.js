@@ -1,5 +1,5 @@
-const CACHE='mi-musica-v31';
-const FILES=['./','./index.html','./styles.css','./manifest.webmanifest','./icon-192.png','./icon-512.png','./js/icons.js','./js/core.js','./js/library.js','./js/player.js','./js/visuals.js','./js/effects.js','./js/ui.js','./js/extras.js','./js/init.js'];
+const CACHE='mi-musica-v32';
+const FILES=['./','./index.html','./styles.css','./manifest.webmanifest','./icon-192.png','./icon-512.png','./js/icons.js','./js/core.js','./js/library.js','./js/player.js','./js/visuals.js','./js/effects.js','./js/ui.js','./js/extras.js','./js/about.js','./js/init.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 const SHARE='mm-share';
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==SHARE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

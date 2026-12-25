@@ -629,7 +629,32 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
     pass('Efectos visuales: Anillo LED, Barras espejo, Haces, Tira LED, Reflejo, Latido 3D, Parallax mouse/giro, Pulso, Onda expansiva y Giro 3D');
     await ctx10.close();
 
-    // 16) Auditoría de todos los estilos, efectos, reproductores, looks y temas
+    // 16) Pestaña Acerca de: créditos, propósito y ayuda
+    const mctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const pa = await mctx2.newPage(); const errsa = []; pa.on('pageerror', e => errsa.push(e.message)); pa.on('console', m => { if (m.type() === 'error') errsa.push('console: ' + m.text()); });
+    await pa.goto(base + 'index.html?tab=about', { waitUntil: 'load' }); await pa.waitForSelector('.tab[data-v="about"].on'); await waitReady(pa);
+    const about = await pa.evaluate(() => ({ view, tabs: document.querySelectorAll('.tab').length, tabOn: document.querySelector('.tab.on').dataset.v, hero: document.querySelector('.ab-hero') ? document.querySelector('.ab-hero').textContent.replace(/\s+/g, ' ') : '', faqs: document.querySelectorAll('.ab-faq').length, hasSettings: !!document.querySelector('#abSet'), hasSongs: !!document.querySelector('#abSongs'), gh: (document.querySelector('.ab a[href*="github.com"]') || {}).href || '', overflow: document.documentElement.scrollWidth <= innerWidth + 2, fine: (document.querySelector('.ab-fine') || {}).textContent || '', author: typeof APP_AUTHOR !== 'undefined' && APP_AUTHOR, comm: typeof APP_COMMUNITY !== 'undefined' && APP_COMMUNITY, icons: document.querySelectorAll('.ab svg.ic').length }));
+    assert.strictEqual(about.view, 'about'); assert.strictEqual(about.tabs, 8); assert.strictEqual(about.tabOn, 'about');
+    assert(/Creado por David/.test(about.hero) && /POR DFCC/.test(about.hero)); assert(about.faqs >= 14); assert(about.hasSettings && about.hasSongs);
+    assert(about.gh.includes('github.com/davidf-ai/mi-musica')); assert(about.overflow); assert.strictEqual(about.author, 'David'); assert.strictEqual(about.comm, 'DFCC');
+    assert(/Versión v32/.test(about.fine)); assert(about.icons >= 5);
+    await pa.locator('.ab-faq summary').first().click();
+    assert(await pa.locator('.ab-faq').first().evaluate(d => d.open));
+    assert(/Añadir música y videos/.test(await pa.textContent('.ab-faq')));
+    await pa.click('#abSet'); await pa.waitForFunction(() => view === 'set' && !!document.querySelector('#goAbout'));
+    const goTxt = await pa.evaluate(() => document.querySelector('#goAbout').textContent.replace(/\s+/g, ' '));
+    assert(/Creado por David/.test(goTxt) && /POR DFCC/.test(goTxt));
+    await pa.click('#goAbout'); await pa.waitForFunction(() => view === 'about' && document.querySelectorAll('.ab-faq').length >= 14);
+    const tabVis = await pa.evaluate(() => { const b = document.querySelector('.tab[data-v="about"]').getBoundingClientRect(); return b.left >= -1 && b.right <= innerWidth + 1; });
+    assert(tabVis, 'La pestaña Acerca de no quedó visible en la barra');
+    await pa.click('#abSongs'); await pa.waitForFunction(() => view === 'songs');
+    await pa.click('.tab[data-v="about"]'); await pa.waitForFunction(() => view === 'about' && document.querySelectorAll('.ab-faq').length >= 14);
+    assert(/Propósito de la app/.test(await pa.textContent('#main'))); assert(/Comunidad/.test(await pa.textContent('#main')));
+    assert.strictEqual(errsa.length, 0, 'Errores acerca de: ' + errsa.join(' | '));
+    pass('Pestaña Acerca de: créditos Creado por David / POR DFCC, propósito, ayuda completa y navegación sin desbordes en móvil');
+    await mctx2.close();
+
+    // 17) Auditoría de todos los estilos, efectos, reproductores, looks y temas
     const ctx8 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const p8 = await ctx8.newPage(); const errs8 = []; p8.on('pageerror', e => errs8.push(e.message)); p8.on('console', m => { if (m.type() === 'error') errs8.push('console: ' + m.text()); });
     await p8.goto(base, { waitUntil: 'load' }); await p8.waitForSelector('.tab[data-v="songs"]'); await waitReady(p8);
@@ -665,12 +690,12 @@ const waitReady = p => p.waitForFunction(() => typeof appReady !== 'undefined' &
       const emptySvg = [...document.querySelectorAll('svg.ic')].filter(s => s.childElementCount === 0).length;
       return { fn: typeof ic === 'function', tabs: document.querySelectorAll('.tab svg.ic').length, textIcons, bare, emptySvg, exp: !!document.querySelector('#exp svg.ic'), pp: !!document.querySelector('#pp svg.ic.fl') };
     });
-    assert(icons.fn); assert.strictEqual(icons.tabs, 7); assert.deepStrictEqual(icons.textIcons, []); assert.deepStrictEqual(icons.bare, []); assert.strictEqual(icons.emptySvg, 0); assert(icons.exp); assert(icons.pp);
+    assert(icons.fn); assert.strictEqual(icons.tabs, 8); assert.deepStrictEqual(icons.textIcons, []); assert.deepStrictEqual(icons.bare, []); assert.strictEqual(icons.emptySvg, 0); assert(icons.exp); assert(icons.pp);
     await p8.click('#rep'); await p8.click('#rep');
     assert(await p8.evaluate(() => !!document.querySelector('#rep svg.ic-repeat-1')), 'El icono de repetir una canción no cambió');
     await p8.click('#rep');
     assert(await p8.evaluate(() => !!document.querySelector('#rep svg.ic-repeat')), 'El icono de repetir no volvió al estado normal');
-    pass('Iconos vectoriales: todos los botones tienen icono, las 7 pestañas también y repetir cambia de icono');
+    pass('Iconos vectoriales: todos los botones tienen icono, las 8 pestañas también y repetir cambia de icono');
     pass('Auditoría completa: ' + audit.counts.styles + ' estilos, ' + audit.counts.fx + ' efectos de audio, ' + audit.counts.z + ' de sonido, ' + audit.counts.z2 + ' de pantalla, ' + audit.counts.be + ' al ritmo, ' + audit.counts.pl + ' reproductores, ' + audit.counts.themes + ' temas y ' + audit.counts.looks + ' looks sin errores');
     await ctx8.close();
 

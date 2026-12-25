@@ -644,3 +644,57 @@ body.playing .eqb i{animation-play-state:running}@keyframes eqa{0%,100%{height:2
  #full .ct .pp{width:50px;height:50px}
  #full .ct .ib{width:38px;height:38px}
 }
+
+/* ---- v32: pestaña Acerca de (créditos, propósito y ayuda) ---- */
+.ab{max-width:780px;margin:0 auto;padding-bottom:10px}
+.ab-hero{position:relative;text-align:center;padding:26px 22px 22px;border-radius:26px;border:1px solid var(--ln);background:radial-gradient(520px 240px at 50% -20%,color-mix(in srgb,var(--ac) 32%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--ac) 14%,var(--pn)),var(--pn));box-shadow:0 18px 40px -26px color-mix(in srgb,var(--ac) 70%,#000)}
+.ab-logo{width:68px;height:68px;margin:0 auto 12px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 45%,#ff7bd1));color:var(--ai);box-shadow:0 12px 26px -12px color-mix(in srgb,var(--ac) 80%,#000)}
+.ab-logo .ic{width:34px;height:34px}
+.ab-kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ac)}
+.ab-hero h2{margin:4px 0 8px;font-size:34px;line-height:1.1;letter-spacing:-.02em}
+.ab-lead{max-width:540px;margin:0 auto 14px;color:var(--mu);font-size:15px;line-height:1.5}
+.ab-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:var(--ac);color:var(--ai);font-weight:800;letter-spacing:.12em;font-size:15px;box-shadow:0 8px 20px -10px color-mix(in srgb,var(--ac) 80%,#000)}
+.ab-badge span{font-size:11px;opacity:.85;letter-spacing:.18em}
+.ab-note{margin:8px 0 16px;font-size:12px;color:var(--mu)}
+.ab-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ab-cta .btn{text-decoration:none}
+.ab-sec{margin-top:24px}
+.ab-hint{margin:-2px 0 10px;color:var(--mu);font-size:13px}
+.ab-card{background:var(--pn);border:1px solid var(--ln);border-radius:18px;padding:16px}
+.ab-txt{color:var(--ink);font-size:14.5px;line-height:1.6}
+.ab-txt p{margin:0 0 10px}.ab-txt p:last-child{margin:0}
+.ab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ab-mini{display:grid;grid-template-columns:36px 1fr;column-gap:10px;row-gap:1px;align-items:center;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:12px 13px}
+.ab-mini i{grid-row:1/3;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 15%,transparent);color:var(--ac)}
+.ab-mini i .ic{width:19px;height:19px}
+.ab-mini b{font-size:14px;align-self:end}
+.ab-mini span{font-size:12.5px;color:var(--mu);line-height:1.4;align-self:start}
+.ab-faq{border:1px solid var(--ln);border-radius:16px;background:var(--pn);margin-bottom:8px;overflow:hidden}
+.ab-faq>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;font-weight:700;font-size:14.5px;cursor:pointer;user-select:none}
+.ab-faq>summary::-webkit-details-marker{display:none}
+.ab-faq>summary::after{content:"";margin-left:auto;width:18px;height:18px;flex:none;background:currentColor;opacity:.5;-webkit-mask:var(--i-chev) center/contain no-repeat;mask:var(--i-chev) center/contain no-repeat;transition:transform .2s}
+.ab-faq[open]>summary{color:var(--ac)}
+.ab-faq[open]>summary::after{transform:rotate(180deg)}
+.ab-faq>summary:hover{background:color-mix(in srgb,var(--ac) 6%,transparent)}
+.ab-a{padding:12px 14px 14px;border-top:1px solid var(--ln);font-size:14px;line-height:1.55;color:var(--ink)}
+.ab-a p{margin:0 0 8px}.ab-a p:last-child{margin-bottom:0}
+.ab-a ul{margin:0 0 8px;padding-left:20px}.ab-a ul:last-child{margin-bottom:0}
+.ab-a li{margin:4px 0}
+.ab-a kbd{font:inherit;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}
+.ab-credit{display:flex;flex-direction:column;gap:10px}
+.ab-credit-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.ab-credit-main span:first-child{font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.ab-credit-main b{font-size:22px}
+.ab-credit-c{margin-left:auto;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);font-weight:800;letter-spacing:.1em;font-size:12px}
+.ab-credit .ab-txt{margin:0}
+.ab-credit .ab-cta{justify-content:flex-start}
+.ab-fine{margin:14px 2px 0;font-size:12px;color:var(--mu);text-align:center;line-height:1.5}
+@media (max-width:520px){
+ .ab-hero{padding:22px 14px 18px;border-radius:22px}
+ .ab-hero h2{font-size:29px}
+ .ab-logo{width:60px;height:60px;border-radius:20px}
+ .ab-logo .ic{width:30px;height:30px}
+ .ab-lead{font-size:14px}
+ .ab-grid{grid-template-columns:1fr}
+ .ab-credit-c{margin-left:0}
+}

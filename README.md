@@ -18,6 +18,7 @@ Reproductor de música personal que funciona **sin conexión** y se puede instal
 - **Compartir archivos con la app** desde el móvil (Share Target) y abrir audios/videos con Mi música (file handlers).
 - Panel de efectos de audio con **46 efectos**: 19 clásicos (slowed, sped up, phonk, 8D, bass boost, lo-fi, concierto, submarino, chiptune, megáfono…) y **27 efectos por género** (salsa brava y romántica, cumbia sonidera, clásica y psicodélica, merengue, bachata, reggaetón, vallenato, ranchera, banda, bolero, tango, flamenco, reggae, dancehall, trap latino, hip-hop, rock, metal, pop, dance, techno, jazz, blues y soul, bossa nova, acústico), con **filtros por categoría**, intensidad ajustable, **presets propios guardados** y comparación **A/B** con el original. Cada efecto es opcional y se aplica solo a la canción que elijas (o a todas si pulsas «Aplicar a todas» en Ajustes).
 - **Pestaña Géneros** en Personalizar: un toque aplica a la canción su efecto de audio y su look de género a la vez, con filtros (Latinos, Urbanos, Rock, Relax). Botón «Aplicar el último género a todas» solo si lo confirmas.
+- **Pestaña Acerca de** con el crédito **«Creado por David · POR DFCC»** (autor y nombre de la comunidad configurables en `js/core.js`), el propósito de la app, qué puedes hacer, **15 temas de ayuda** (Añadir música en Android, instalación, copias, importar eligiendo canciones, efectos, letras, privacidad, atajos de PC…) y acceso directo desde Ajustes → Ayuda.
 - **Galerías visuales limpias** (sin emojis) para estilos de disco (14), efectos con el sonido (11, con **Anillo LED** y **Barras espejo**), efectos de pantalla (20, con **Haces de escenario**, **Tira LED perimetral** y **Reflejo en el piso**), efectos al ritmo (10, con **Pulso de luz** y **Onda expansiva**) y reproductores (5), con etiquetas de rendimiento (Ligero / Medio / Pesado / Parpadea). Las opciones que no aplican se ocultan según el reproductor o marco.
 - **Reproductor reorganizado**: tarjeta inferior con tres secciones separadas (barra de avance con tiempos, controles de reproducción y fila de volumen + efecto), barras de avance y volumen con relleno de color y deslizador redondeado, y letra en una píldora aparte. Adaptado a móvil, PC y pantalla horizontal.
 - **Movimiento de portada**: **Latido 3D** con los graves y sombra, **Parallax** con el mouse en PC o el giro del celular en móvil, y transición **Giro 3D** al cambiar de canción.
@@ -73,6 +74,7 @@ Recuerda respetar los derechos de autor y las licencias de cada canción. Los bo
 | `js/effects.js` | Efectos, plantillas, cola, partículas y looks |
 | `js/ui.js` | Favoritas, etiquetas, temas, atajos y accesibilidad |
 | `js/extras.js` | Tarjetas, listas inteligentes, etiquetas de archivos, WebRTC y Share Target |
+| `js/about.js` | Pestaña Acerca de: créditos, propósito y ayuda |
 | `js/icons.js` | Iconos vectoriales (Lucide) y función que los dibuja en los botones |
 | `js/init.js` | Arranque de la app |
 | `sw.js` | Service worker: caché offline y actualizaciones |
@@ -92,7 +94,7 @@ npx playwright install chromium
 npm test
 ```
 
-Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), géneros, efectos visuales y reproductor reorganizado, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (44 comprobaciones por navegador).
+Las pruebas abren la app en un navegador real sin interfaz (Chromium o Firefox según `BROWSER`) y comprueban carga, almacenamiento, actualización PWA, modo sin conexión, álbumes/artistas, videos, panel de audio, portada, etiquetas, copias de seguridad (incluida la importación selectiva), géneros, efectos visuales y reproductor reorganizado, pestaña Acerca de, crossfade, Share Target, emulación móvil, iconos y una auditoría que recorre todos los estilos, efectos, reproductores, looks y temas. En CI se ejecuta la matriz Chromium + Firefox (45 comprobaciones por navegador).
 
 ## Publicar cambios
 
